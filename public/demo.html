@@ -50,6 +50,8 @@
     p { margin: .5rem 0; }
     label { display: block; font-weight: 600; margin: 1rem 0 .35rem; }
     .hint { color: var(--muted); font-weight: 400; font-size: .95rem; margin: 0 0 .35rem; }
+    /* Not muted like .hint: it is the one thing on the page a person must read before uploading. */
+    .notice { border-left: 5px solid var(--err); background: var(--bg); padding: .6rem .9rem; margin: 0 0 1rem; }
     input[type=file], input[type=text], textarea {
       font: inherit; width: 100%; max-width: 32rem; padding: .55rem .65rem;
       border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg);
@@ -119,6 +121,11 @@
          is set, so /v1 needs a shared secret this page does not have. -->
     <section id="upload-section" aria-labelledby="upload-h">
       <h2 id="upload-h" tabindex="-1">Upload your pages</h2>
+      <!-- This page runs only on an open deployment (with server.api_token set, init() hides it),
+           and on an open deployment anyone who can reach it can list every session and download its
+           files (docs/access.md). So this is true wherever the page is shown. -->
+      <p class="notice" id="public-notice"><strong>Do not upload sensitive or confidential documents.</strong>
+        Anyone who can reach this site can see and download the documents converted here.</p>
       <p class="hint">If Iris meets content that warrants a new agent, it may open a public “agent
         suggestion” issue on the project repo. Anything you type as feedback is quoted in it.</p>
       <form id="upload-form">
@@ -133,7 +140,7 @@
         <p class="hint" id="images-hint">A PDF, or images in reading order. A PDF is split into one page per image, and the links in it are carried into the HTML. <span id="limits-hint"></span></p>
         <!-- A fallback list, replaced from /v1/limits once it answers. It only filters
              the file picker's dialog; it is not a check. -->
-        <input id="images" name="images" type="file" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf" multiple aria-describedby="images-hint" required>
+        <input id="images" name="images" type="file" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf" multiple aria-describedby="public-notice images-hint" required>
 
         <div class="row">
           <button id="convert-btn" type="submit" disabled>Convert to accessible HTML</button>
