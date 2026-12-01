@@ -121,9 +121,11 @@
          is set, so /v1 needs a shared secret this page does not have. -->
     <section id="upload-section" aria-labelledby="upload-h">
       <h2 id="upload-h" tabindex="-1">Upload your pages</h2>
-      <!-- This page runs only on an open deployment (with server.api_token set, init() hides it),
-           and on an open deployment anyone who can reach it can list every session and download its
-           files (docs/access.md). So this is true wherever the page is shown. -->
+      <!-- This page can be used only on an open deployment (with server.api_token set, init() hides
+           the upload once /me answers 401), and on an open deployment anyone who can reach it can list
+           every session and download its files (docs/access.md). So this holds wherever an upload can
+           happen. Until /me answers, or if it cannot be reached, the notice may show on a gated
+           deployment too; that errs toward warning. -->
       <p class="notice" id="public-notice"><strong>Do not upload sensitive or confidential documents.</strong>
         Anyone who can reach this site can see and download the documents converted here.</p>
       <p class="hint">If Iris meets content that warrants a new agent, it may open a public “agent
