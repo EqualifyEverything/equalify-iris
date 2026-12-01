@@ -87,3 +87,11 @@ test("the demo page has no axe-core violations", async () => {
   assert.equal(lint.error, undefined, `axe-core did not run: ${lint.error}`);
   assert.deepEqual(lint.violations, [], "public/demo.html has axe-core violations");
 });
+
+test("the upload says documents here are public, where a screen reader reaches the file picker", () => {
+  // On an open deployment anyone can list every session and download its files (docs/access.md).
+  const page = readFileSync(new URL("../public/demo.html", import.meta.url), "utf8");
+  assert.match(page, /<p class="notice" id="public-notice"><strong>Do not upload sensitive or confidential documents\.<\/strong>/);
+  assert.ok(page.indexOf('id="public-notice"') < page.indexOf('<form id="upload-form">'), "it comes before the form");
+  assert.match(page, /<input id="images"[^>]*aria-describedby="public-notice images-hint"/);
+});
