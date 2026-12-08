@@ -42,9 +42,14 @@ test("refuses what it cannot safely change, each with its own code", () => {
   }
 });
 
-test("a deployment can set its own page limit", () => {
+test("a deployment can set its own page limit, and 50 pages tag and check", () => {
+  const src = new mupdf.PDFDocument(readFixture("text-simple.pdf")), fifty = new mupdf.PDFDocument(), graft = fifty.newGraftMap();
+  for (let i = 0; i < 50; i++) graft.graftPage(-1, src, 0);
+  const pages = Array.from({ length: 50 }, (_, i) => ({ sourcePage: i + 1, html: simple.pages[0].html }));
+  const report = newReport();
+  tag(fifty.saveToBuffer("").asUint8Array().slice(), { lang: "en", title: "t", pages }, { maxPages: 50 }, report);
+  assert.deepEqual([report.pages.length, report.verification.differingPixels, report.verification.textPreserved], [50, 0, true]);
   const blank: PagesInput = { lang: "en", pages: [] };
-  assert.ok(tag(blankPdf(30), blank, { maxPages: 50 }).length);
   const e = refusal(blankPdf(51), { maxPages: 50 }, blank);
   assert.deepEqual([e.code, e.message], ["too_many_pages", "The PDF has 51 pages; the limit is 50."]);
 });

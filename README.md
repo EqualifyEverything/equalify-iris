@@ -38,7 +38,7 @@ iris-pdf review --pdf out.pdf [--report review.json]   # optional AI review, bel
 | `--password` | Open an encrypted PDF. The output keeps its encryption. |
 | `--allow-signed` | Tag a signed PDF. This breaks the signature, and the report says so. |
 | `--report-detail` | Add `detail` to the report: where and why, below. |
-| `--max-pages` | The page limit, 25 unless set. |
+| `--max-pages` | The page limit, 25 unless set (`review` takes it too). |
 
 ### pages.json
 
@@ -83,7 +83,7 @@ A page that could not be tagged is left untagged, with a warning, and the run st
 
 With `--report-detail`, the report also has `detail`:
 
-- `structure`: the tag tree, each element with its type, page, text (cut to 80 characters), `alt`, `lang`, link `href` and `field` name. At most 2000 elements and 400 kB (`structureTruncated` says if cut).
+- `structure`: the tag tree, each element with its type, page, text (cut to 80 characters), `alt`, `lang`, link `href` and `field` name. At most 4000 elements and 400 kB (`structureTruncated` says if cut).
 - `pages`: per page, the words `matched`, left out as `furniture` (headers, footers, page numbers), `added` from the HTML into the added layer, `lost` (`unmatched_text`) and `redrawn` (`duplicate_text_layer`): each a `count` and its first 50 `words`. And the checks: `differingPixels`, `textKept`.
 - `fields`: each `created` field's page, box (points from the page's top left) and the label it was placed beside; each `unresolved` field with the warning code that says why (an HTML control with no name gives its label instead).
 - `timing`: whole milliseconds for open, form, read, match, tag, save and check. A refused run has the steps it reached, and `structure: null`.

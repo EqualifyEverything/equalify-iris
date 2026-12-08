@@ -18,6 +18,7 @@ export function comparePixels(
     const w = a.getWidth(), h = a.getHeight();
     if (w !== b.getWidth() || h !== b.getHeight()) {
       failures.push({ page: i + 1, differing: w * h, box: [0, 0, w / s, h / s] });
+      a.destroy(), b.destroy();
       continue;
     }
     // Field rectangles in pixels, padded for anti-aliasing at the edges.
@@ -34,6 +35,7 @@ export function comparePixels(
       }
     }
     if (differing) failures.push({ page: i + 1, differing, box: [x0 / s, y0 / s, x1 / s, y1 / s] });
+    a.destroy(), b.destroy(); // mupdf's memory is not freed until collected, so 50 pages would pile up
   }
   return failures;
 }

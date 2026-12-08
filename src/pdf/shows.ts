@@ -157,8 +157,10 @@ export function keyedChars(doc: mupdf.PDFDocument, page: mupdf.PDFPage, body: (m
     const s = addBody(doc, body(mask)), out: KeyedChar[] = [];
     let line = -1, at = 0;
     obj.put("Contents", s);
+    let list: mupdf.DisplayList | undefined, stext: mupdf.StructuredText | undefined;
     try {
-      const stext = page.toDisplayList(false).toStructuredText(""), lines = fullLines(stext);
+      list = page.toDisplayList(false), stext = list.toStructuredText("");
+      const lines = fullLines(stext);
       stext.walk({
         beginLine() { line++, at = 0; },
         onChar(c, _o, _f, _s, _q, color) {
@@ -169,6 +171,7 @@ export function keyedChars(doc: mupdf.PDFDocument, page: mupdf.PDFPage, body: (m
     } catch {
       return [];
     } finally {
+      stext?.destroy(), list?.destroy();
       obj.put("Contents", old);
       doc.deleteObject(s);
     }

@@ -14,7 +14,7 @@ iris-pdf tag --pdf <in.pdf> --pages <pages.json> --out <out.pdf>
              [--flatten] [--password <pw>] [--allow-signed] [--report-detail] [--max-pages <n>]
 iris-pdf fields --pdf <in.pdf> [--json] [--password <pw>]
 iris-pdf check --pdf <in.pdf>
-iris-pdf review --pdf <tagged.pdf> [--report <review.json>] [--provider anthropic|bedrock] [--model <id>] [--password <pw>]`;
+iris-pdf review --pdf <tagged.pdf> [--report <review.json>] [--provider anthropic|bedrock] [--model <id>] [--password <pw>] [--max-pages <n>]`;
 
 const OPTIONS = {
   pdf: { type: "string" }, pages: { type: "string" }, values: { type: "string" }, out: { type: "string" },
@@ -70,9 +70,12 @@ async function main(argv: string[]): Promise<number> {
     return result.passed === false ? EXIT.verification : 0;
   }
 
+  const maxPages = args["max-pages"] === undefined ? undefined : Number(args["max-pages"]);
+  if (maxPages !== undefined && !(Number.isInteger(maxPages) && maxPages >= 1)) badArgs("--max-pages is a whole number of pages, 1 or more.");
+
   if (command === "review") {
     if (args.provider && args.provider !== "anthropic" && args.provider !== "bedrock") badArgs("--provider is anthropic or bedrock.");
-    const result = await review(readPdf(args.pdf), { provider: args.provider as Provider, model: args.model, password: args.password });
+    const result = await review(readPdf(args.pdf), { provider: args.provider as Provider, model: args.model, password: args.password, maxPages });
     for (const { page, findings } of result.pages) for (const f of findings) console.log(`page ${page}\t${f.severity}\t${f.kind}\t${plain(f.element)}\t${plain(f.detail)}`);
     const failed = result.pages.filter((p) => p.error);
     for (const p of failed) console.error(`iris-pdf: review_failed: page ${p.page}: ${plain(p.error!)}`);
@@ -85,8 +88,6 @@ async function main(argv: string[]): Promise<number> {
 
   if (command !== "tag") badArgs(`Unknown command "${command}".\n${USAGE}`);
   if (!args.pages || !args.out) badArgs("tag needs --pdf, --pages and --out.");
-  const maxPages = args["max-pages"] === undefined ? undefined : Number(args["max-pages"]);
-  if (maxPages !== undefined && !(Number.isInteger(maxPages) && maxPages >= 1)) badArgs("--max-pages is a whole number of pages, 1 or more.");
 
   const opts: TagOptions = {
     values: args.values ? (readJson(args.values, "values") as TagOptions["values"]) : undefined,

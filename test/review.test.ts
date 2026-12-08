@@ -201,6 +201,8 @@ test("over 25 pages is refused before any model call", async () => {
   const { bodies, send } = stub(reply([]));
   await assert.rejects(review(doc.saveToBuffer("").asUint8Array(), { send }), { code: "too_many_pages" });
   assert.equal(bodies.length, 0);
+  // A deployment's own limit lets it through.
+  await assert.doesNotReject(review(doc.saveToBuffer("").asUint8Array(), { send, maxPages: 50 }));
 });
 
 test("a structure tree that points at no content is refused; one with only a figure is reviewed", async () => {
