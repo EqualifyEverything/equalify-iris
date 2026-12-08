@@ -9,7 +9,7 @@ import type { IrisConfig } from "../config.ts";
 import type { Store, SessionRecord } from "../store/db.ts";
 import type { Paths } from "../store/paths.ts";
 import { RunLog } from "../store/runlog.ts";
-import { rasterizePdf, rasterizePageToFit, MAX_PDF_PAGES, type PageImage, type PdfLink } from "../util/pdf.ts";
+import { rasterizePdf, rasterizePageToFit, type PageImage, type PdfLink } from "../util/pdf.ts";
 import { outputBasenameFromUploads, safeStem } from "../util/outputNames.ts";
 import { imageDimensions } from "../util/imageSize.ts";
 import {
@@ -34,7 +34,6 @@ export type PageRefit = { pdf: string; page: number; long_edge_px: number; from:
 // the model stopped supporting — or, as it did with TIFF, never supported.
 export const IMAGE_EXT = new RegExp(`(?:${Object.keys(IMAGE_MEDIA_TYPES).map((e) => `\\${e}`).join("|")})$`, "i");
 export const PDF_EXT = /\.pdf$/i;
-export const MAX_TOTAL_PAGES = MAX_PDF_PAGES; // overall cap across all uploaded files
 
 // How the allowed types read in an error message: ".png,.jpg" -> "PNG, JPG".
 export const ALLOWED_TYPES = [...Object.keys(IMAGE_MEDIA_TYPES).map((e) => e.slice(1).toUpperCase()), "PDF"].join(", ");
@@ -82,9 +81,12 @@ export function uploadRejection(files: Upload[], imageLimits: ImageLimits): stri
 
 // Throws UploadRejectedError for a page or page count Iris does not take; any other error is
 // a PDF that could not be processed.
+// `maxPages` is the deployment's page limit (config.ts maxPages): the most pages one PDF may have,
+// and the most across every file of the upload.
 export async function renderUploads(
   files: Upload[],
   imageLimits: ImageLimits,
+  maxPages: number,
 ): Promise<{ pages: PageImage[]; refits: PageRefit[] }> {
   // Expand uploads into ordered page images (PDF -> one PNG per page), each
   // carrying the link annotations on that page — the one part of a PDF that
@@ -96,7 +98,7 @@ export async function renderUploads(
   const refits: PageRefit[] = [];
   for (const f of files) {
     if (PDF_EXT.test(f.originalname)) {
-      const rendered = await rasterizePdf(f.buffer, f.originalname);
+      const rendered = await rasterizePdf(f.buffer, f.originalname, maxPages);
       // The uploaded PDF was exempt from the per-image limits; its pages are not.
       // Rasterizing at a fixed DPI means the page image's size follows the
       // PHYSICAL page, so a large-format page (a drawing, a fold-out) renders past
@@ -150,8 +152,8 @@ export async function renderUploads(
     }
   }
   if (pages.length === 0) throw new UploadRejectedError("No pages found in the uploaded files");
-  if (pages.length > MAX_TOTAL_PAGES) {
-    throw new UploadRejectedError(`Too many pages (${pages.length}); the maximum is ${MAX_TOTAL_PAGES}.`);
+  if (pages.length > maxPages) {
+    throw new UploadRejectedError(`Too many pages (${pages.length}); the maximum is ${maxPages}.`);
   }
   return { pages, refits };
 }

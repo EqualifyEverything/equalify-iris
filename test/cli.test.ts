@@ -62,7 +62,7 @@ test("cli rejects unsupported file types", () => {
 test("the CLI and the upload route stage a session through the same code", () => {
   for (const file of [["src", "cli.ts"], ["src", "routes", "sessions.ts"]]) {
     const src = readFileSync(join(ROOT, ...file), "utf8");
-    assert.match(src, /await renderUploads\(files, imageLimits\)/, file.join("/"));
+    assert.match(src, /await renderUploads\(files, imageLimits, maxPages\(cfg\)\)/, file.join("/"));
     assert.match(src, /await stageSession\(cfg, store, paths, files, rendered\.pages, rendered\.refits\)/, file.join("/"));
     assert.doesNotMatch(src, /rasterizePdf\(|store\.createSession\(/, file.join("/"));
   }

@@ -280,7 +280,7 @@ paths:
                 type: object
                 required: [max_pages, image, pdf, upload, rate_limits, tagged_pdf]
                 properties:
-                  max_pages: {type: integer}
+                  max_pages: {type: integer, description: "The most pages one session may hold, however they arrive (`defaults.max_pages`, 25 by default)."}
                   image:
                     type: object
                     properties:
@@ -290,8 +290,8 @@ paths:
                       media_types: {type: array, items: {type: string}}
                       extensions: {type: array, items: {type: string}}
                       hint: {type: string, description: The limits as a sentence.}
-                  pdf: {type: object, properties: {max_pages: {type: integer}}}
-                  upload: {type: object, properties: {max_files: {type: integer}, max_request_bytes: {type: integer}}}
+                  pdf: {type: object, properties: {max_pages: {type: integer, description: The most pages one PDF may have.}}}
+                  upload: {type: object, properties: {max_files: {type: integer, description: "Files one request can rely on carrying: the page limit, or as many images at the per-image cap as fit in `max_request_bytes`, whichever is fewer."}, max_request_bytes: {type: integer}}}
                   rate_limits:
                     type: [object, "null"]
                     description: "`null` when limits are off."

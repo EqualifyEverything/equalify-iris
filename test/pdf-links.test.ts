@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   MAX_LINKS_PER_PAGE,
-  MAX_PDF_PAGES,
   PdfTooLargeError,
   pageRanges,
   parsePdfHtmlLinks,
@@ -14,6 +13,7 @@ import {
   rasterizePdf,
   type PdfLink,
 } from "../src/util/pdf.ts";
+import { DEFAULT_MAX_PAGES as MAX_PDF_PAGES } from "../src/config.ts";
 import {
   completedHrefs,
   droppedHrefs,
@@ -198,7 +198,7 @@ test(
   "rasterizing a real PDF carries each page's links with its image",
   { skip: hasPoppler() ? false : "poppler-utils not installed" },
   async () => {
-    const pages = await rasterizePdf(linkPdf(), "report.pdf");
+    const pages = await rasterizePdf(linkPdf(), "report.pdf", MAX_PDF_PAGES);
     assert.equal(pages.length, 2);
     // Page 1's link, with its text rejoined across the line break, and nothing else:
     // the script URL and the internal jump are both dropped.
@@ -225,7 +225,7 @@ test(
         .replace(/\/Annots \[[^\]]*\] /g, ""),
       "latin1",
     );
-    const pages = await rasterizePdf(plain, "plain.pdf");
+    const pages = await rasterizePdf(plain, "plain.pdf", MAX_PDF_PAGES);
     assert.equal(pages.length, 2);
     for (const p of pages) assert.deepEqual(p.links, []);
   },
@@ -260,7 +260,7 @@ test(
     }
 
     // Second, what we do about it: the link is dropped, not sanitized and not passed on.
-    const pages = await rasterizePdf(hostile, "hostile.pdf");
+    const pages = await rasterizePdf(hostile, "hostile.pdf", MAX_PDF_PAGES);
     assert.deepEqual(pages[0].links, []);
     assert.deepEqual(pages[1].links, [{ text: "Email the team", href: "mailto:team@example.org" }]);
   },
@@ -356,12 +356,12 @@ test(
     // the cap is the one a user meets: it is what turns an unbounded rasterization into
     // a clean 400 at the upload route.
     await assert.rejects(
-      () => rasterizePdf(plainPdf(MAX_PDF_PAGES + 1), "long.pdf"),
+      () => rasterizePdf(plainPdf(MAX_PDF_PAGES + 1), "long.pdf", MAX_PDF_PAGES),
       (e: Error) => e instanceof PdfTooLargeError && e.message.includes(String(MAX_PDF_PAGES + 1)),
     );
     // And a document exactly at the cap is not: the boundary is "more than", as the
     // message a user is shown claims.
-    const pages = await rasterizePdf(plainPdf(MAX_PDF_PAGES), "atcap.pdf");
+    const pages = await rasterizePdf(plainPdf(MAX_PDF_PAGES), "atcap.pdf", MAX_PDF_PAGES);
     assert.equal(pages.length, MAX_PDF_PAGES);
     assert.deepEqual(pages.map((p) => p.name).slice(0, 2), ["atcap-p1.png", "atcap-p2.png"]);
   },
@@ -389,7 +389,7 @@ test(
     // upload arriving mid-render sees a smaller budget rather than a fresh core count.
     const idle = rasterShards(MAX_PDF_PAGES);
     let done = false;
-    const inFlight = rasterizePdf(plainPdf(MAX_PDF_PAGES), "busy.pdf").finally(() => {
+    const inFlight = rasterizePdf(plainPdf(MAX_PDF_PAGES), "busy.pdf", MAX_PDF_PAGES).finally(() => {
       done = true;
     });
     // Sampled until it moves or the render ends, rather than after a fixed sleep: the
@@ -428,7 +428,7 @@ test(
       let done = false;
       // One page OVER the cap: without pdfinfo there is nothing to reject it, so what
       // holds the line is pdftoppm's own `-l`.
-      const inFlight = rasterizePdf(plainPdf(MAX_PDF_PAGES + 1), "unknown.pdf").finally(() => {
+      const inFlight = rasterizePdf(plainPdf(MAX_PDF_PAGES + 1), "unknown.pdf", MAX_PDF_PAGES).finally(() => {
         done = true;
       });
       let seen = idle;
@@ -474,7 +474,7 @@ test(
     // came back would be a short document with no error anywhere. A two-page document
     // cannot show that — one page per shard, one digit either way.
     const pdf = plainPdf(SPLIT_PAGES);
-    const sharded = await rasterizePdf(pdf, "report.pdf");
+    const sharded = await rasterizePdf(pdf, "report.pdf", MAX_PDF_PAGES);
     assert.equal(sharded.length, SPLIT_PAGES, "every page survives the split");
 
     const dir = mkdtempSync(join(tmpdir(), "iris-pdf-serial-"));
@@ -1038,7 +1038,7 @@ test(
   "a rasterized page carries only a filtered name, its image, its links, its text and its page number",
   { skip: hasPoppler() ? false : "poppler-utils not installed" },
   async () => {
-    const pages = await rasterizePdf(linkPdf(), 'Say "hi"\nnow.PDF');
+    const pages = await rasterizePdf(linkPdf(), 'Say "hi"\nnow.PDF', MAX_PDF_PAGES);
     for (const p of pages) {
       assert.deepEqual(Object.keys(p).sort(), ["buffer", "links", "name", "page", "text"]);
       assert.ok(Number.isInteger(p.page), String(p.page));

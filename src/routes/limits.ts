@@ -1,9 +1,8 @@
 import { Router } from "express";
-import type { IrisConfig } from "../config.ts";
+import { maxPages, type IrisConfig } from "../config.ts";
 import { imageLimitsHint, resolveImageLimits } from "../providers/imageLimits.ts";
-import { MAX_PDF_PAGES } from "../util/pdf.ts";
 import { taggedPdfCommand } from "../util/taggedPdf.ts";
-import { MAX_UPLOAD_FILES, publishedRateLimits, uploadCeilingBytes } from "../util/requestLimits.ts";
+import { publishedRateLimits, uploadCeilingBytes } from "../util/requestLimits.ts";
 
 /**
  * `GET /v1/limits` — what this deployment accepts for an upload.
@@ -47,7 +46,7 @@ export function limitsRouter(cfg: IrisConfig): Router {
   const body = {
     // Total pages across all parts of one upload, whether they arrived as images or
     // as the pages of a PDF.
-    max_pages: MAX_PDF_PAGES,
+    max_pages: maxPages(cfg),
     image: {
       max_bytes: limits.max_image_bytes,
       max_long_edge_px: limits.max_long_edge_px,
@@ -56,12 +55,19 @@ export function limitsRouter(cfg: IrisConfig): Router {
       extensions: limits.extensions,
       hint: imageLimitsHint(limits),
     },
-    pdf: { max_pages: MAX_PDF_PAGES },
+    pdf: { max_pages: maxPages(cfg) },
     // What one request may carry, as opposed to what one image may be. Both are memory
     // bounds rather than facts about documents (util/requestLimits.ts), and both are
     // enforced in front of multer rather than inside the handler, so a client that
     // batches uploads can see the shape of the request it should send.
-    upload: { max_files: MAX_UPLOAD_FILES, max_request_bytes: uploadCeilingBytes() },
+    // `max_files` is the number a client can rely on: the page limit, or as many images at the
+    // per-image cap as fit in one request, whichever is fewer. The route accepts up to the page
+    // limit (routes/sessions.ts), since smaller images fit more, but past this a batch of
+    // full-size images is refused for its bytes.
+    upload: {
+      max_files: Math.min(maxPages(cfg), Math.max(1, Math.floor(uploadCeilingBytes() / limits.max_image_bytes))),
+      max_request_bytes: uploadCeilingBytes(),
+    },
     // How often it may be asked, or null when this deployment does not limit request
     // volume in the app. Same rationale as the upload limits: a budget a client can read
     // is one it can pace itself against, instead of discovering it by being refused.

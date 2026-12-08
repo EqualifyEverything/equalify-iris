@@ -8,8 +8,8 @@ import { safeStem } from "./outputNames.ts";
 
 const execFileP = promisify(execFile);
 
-// Max pages we will rasterize from one PDF — bounds cost/time on a public deploy.
-export const MAX_PDF_PAGES = 25;
+// The most pages rasterized from one PDF is the deployment's `defaults.max_pages` (config.ts
+// maxPages, 25 when unset), passed in by the caller: it bounds cost and time on a public deploy.
 const DPI = 150; // enough for the vision model to read text; keeps images modest
 
 // One of a page's link annotations: where it points, and the text it sits on.
@@ -37,8 +37,8 @@ export interface PageImage {
 
 // Thrown when a PDF exceeds the page cap, so the route can return a clean 400.
 export class PdfTooLargeError extends Error {
-  constructor(pages: number) {
-    super(`This PDF has ${pages} pages; the maximum supported is ${MAX_PDF_PAGES}. Please split it.`);
+  constructor(pages: number, maxPages: number) {
+    super(`This PDF has ${pages} pages; the maximum supported is ${maxPages}. Please split it.`);
   }
 }
 
@@ -187,11 +187,11 @@ export function parsePdfHtmlText(xml: string): Map<number, string> {
 //
 // The same read gives each page's text layer (`parsePdfHtmlText`), on the same terms: a failure is
 // no text, and no text means the page's numbers are not checked.
-async function extractPdfLinks(pdfPath: string): Promise<{ links: Map<number, PdfLink[]>; text: Map<number, string> }> {
+async function extractPdfLinks(pdfPath: string, maxPages: number): Promise<{ links: Map<number, PdfLink[]>; text: Map<number, string> }> {
   try {
     const { stdout } = await execFileP(
       "pdftohtml",
-      ["-xml", "-stdout", "-i", "-q", "-f", "1", "-l", String(MAX_PDF_PAGES), pdfPath],
+      ["-xml", "-stdout", "-i", "-q", "-f", "1", "-l", String(maxPages), pdfPath],
       // The default 1 MB would truncate a text-heavy document's XML mid-stream —
       // every page's text passes through here, not just its links.
       { maxBuffer: 64 * 1024 * 1024 },
@@ -295,14 +295,14 @@ export function pageRanges(pages: number, shards: number): [number, number][] {
 // leaves a live poppler writing files nothing will remove. Waiting for every shard
 // costs a failed conversion the tail of one page render, and the error re-thrown is
 // still the first one, so what the caller sees is unchanged.
-async function rasterizePages(pdfPath: string, dir: string, pages: number | null): Promise<void> {
+async function rasterizePages(pdfPath: string, dir: string, pages: number | null, maxPages: number): Promise<void> {
   const out = join(dir, "pg");
   const opts = ["-png", "-r", String(DPI)];
   // The argument lists to spawn, one per process. Computed before anything runs so the
   // reservation below can be exact.
   const calls =
     pages === null
-      ? [[...opts, "-l", String(MAX_PDF_PAGES), pdfPath, out]]
+      ? [[...opts, "-l", String(maxPages), pdfPath, out]]
       : pageRanges(pages, rasterShards(pages)).map(([first, last]) => [
           ...opts,
           "-f",
@@ -333,7 +333,7 @@ async function rasterizePages(pdfPath: string, dir: string, pages: number | null
 // Everything else — pdfinfo missing, a malformed report, no `Pages:` line — is null
 // rather than a failure, and the caller falls back to the capped single-process render
 // that never needed a page count.
-async function pdfPageCount(pdfPath: string): Promise<number | null> {
+async function pdfPageCount(pdfPath: string, maxPages: number): Promise<number | null> {
   let stdout: string;
   try {
     ({ stdout } = await execFileP("pdfinfo", [pdfPath]));
@@ -343,14 +343,14 @@ async function pdfPageCount(pdfPath: string): Promise<number | null> {
   const m = stdout.match(/Pages:\s+(\d+)/);
   if (!m) return null;
   const pages = parseInt(m[1], 10);
-  if (pages > MAX_PDF_PAGES) throw new PdfTooLargeError(pages);
+  if (pages > maxPages) throw new PdfTooLargeError(pages, maxPages);
   return pages > 0 ? pages : null;
 }
 
 // Rasterize a PDF into one PNG per page, in page order, each carrying the link
 // annotations on that page. Requires poppler-utils (pdftoppm + pdfinfo +
 // pdftohtml), which the Docker image installs.
-export async function rasterizePdf(pdf: Buffer, originalName: string): Promise<PageImage[]> {
+export async function rasterizePdf(pdf: Buffer, originalName: string, maxPages: number): Promise<PageImage[]> {
   const dir = mkdtempSync(join(tmpdir(), "iris-pdf-"));
   try {
     const pdfPath = join(dir, "in.pdf");
@@ -358,13 +358,13 @@ export async function rasterizePdf(pdf: Buffer, originalName: string): Promise<P
 
     // Reject oversized PDFs up front for predictable cost — and, when it answers, tell
     // the render below how many pages there are to divide between processes.
-    const pages = await pdfPageCount(pdfPath);
+    const pages = await pdfPageCount(pdfPath, maxPages);
 
     const base = safeStem(originalName, "page");
-    await rasterizePages(pdfPath, dir, pages);
+    await rasterizePages(pdfPath, dir, pages, maxPages);
     const pngs = readdirSync(dir).filter((f) => f.endsWith(".png")).sort((a, b) => pageNum(a) - pageNum(b));
     if (pngs.length === 0) throw new Error("no pages produced — is this a valid PDF?");
-    const { links, text } = await extractPdfLinks(pdfPath);
+    const { links, text } = await extractPdfLinks(pdfPath, maxPages);
     // Keyed by the PDF's own page number (`pageNum(f)`), not the array index: a PDF
     // whose first rendered page is not page 1 would otherwise get another page's
     // links. Both tools number by the PDF's own pages and neither is given a range

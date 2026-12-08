@@ -68,7 +68,7 @@ function hasPoppler(): boolean {
 const skip = hasPoppler() ? false : "poppler-utils not installed";
 
 test("a large-format page renders past what can be sent, and says which page it is", { skip }, async () => {
-  const pages = await rasterizePdf(twoPagePdf(), "foldout.pdf");
+  const pages = await rasterizePdf(twoPagePdf(), "foldout.pdf", 25);
   assert.equal(pages.length, 2);
   // The ordinary page, for contrast: the size the blanket "a rasterized page is modest"
   // assumption was reasoning from, and it is fine.

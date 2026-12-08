@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { readFileSync, existsSync, rmSync, statSync } from "node:fs";
-import { auditOn, type IrisConfig } from "../config.ts";
+import { auditOn, maxPages, type IrisConfig } from "../config.ts";
 import type { Store, SessionRecord } from "../store/db.ts";
 import { encodeCursor, pageSessions, parseCursor } from "../store/db.ts";
 import { Paths } from "../store/paths.ts";
@@ -13,11 +13,10 @@ import { PdfTooLargeError } from "../util/pdf.ts";
 import { convertedHtmlFilename, titledAs } from "../util/outputNames.ts";
 import { keptFields, readableFieldNames } from "../pipeline/fields.ts";
 import { captureFixtures } from "../pipeline/regression.ts";
-import { MAX_TOTAL_PAGES, renderUploads, stageSession, UploadRejectedError, uploadRejection } from "../pipeline/stage.ts";
+import { renderUploads, stageSession, UploadRejectedError, uploadRejection } from "../pipeline/stage.ts";
 import type { Fragment } from "../pipeline/fragment.ts";
 import { RunQueue } from "../util/queue.ts";
 import {
-  MAX_UPLOAD_FILES,
   meterUploadBody,
   requestSizeGate,
   uploadGate,
@@ -43,39 +42,42 @@ import { createdFields, readFields, tagPdf, taggedPdfCommand, tagTimeoutSeconds,
 // one ceiling — `requestSizeGate`, which refuses a declared length before reading anything,
 // and `meterUploadBody`, which counts an undeclared one as it arrives (requestLimits.ts).
 // The numbers here only have to stay above any single legitimate part.
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024, files: MAX_UPLOAD_FILES },
-});
-
-// Wrap multer so its errors (e.g. file too large) become clean 400s.
-function uploadImages(req: Request, res: Response, next: NextFunction): void {
-  // The total-bytes ceiling for a body that declared no length, which multer's per-part
-  // limits are not (see requestLimits.ts). Called here rather than mounted as its own
-  // middleware because it counts bytes off the request stream, and everything between it
-  // and multer's `req.pipe()` has to be synchronous — one statement is as close as that
-  // gets. It answers the request itself if the body overruns, and multer then never calls
-  // back at all.
-  meterUploadBody(req, res);
-  upload.array("images")(req, res, (err: unknown) => {
-    if (err) {
-      // meterUploadBody above can have already answered 413 and unpiped this body mid-parse.
-      // It does not expect multer to call back at all after that, but a second write to a
-      // sent response would throw from in here, where nothing is listening.
-      if (res.headersSent) return;
-      // Multer says "Too many files" for the part count, which does not say how many are
-      // too many. That cap is one Iris chose rather than a property of multipart, so the
-      // refusal owes the caller the number and what to do about it.
-      const message =
-        (err as { code?: string }).code === "LIMIT_FILE_COUNT"
-          ? `Upload failed: at most ${MAX_UPLOAD_FILES} file parts per request, since one session ` +
-            `carries at most ${MAX_TOTAL_PAGES} pages however they arrive. Split a larger batch across sessions.`
-          : `Upload failed: ${(err as Error).message}`;
-      sendError(res, 400, "invalid_request", message);
-      return;
-    }
-    next();
+// `files` is the deployment's page limit (config.ts maxPages): a session carries at most that many
+// pages however they arrive, so more parts than that cannot be a document Iris would accept.
+function uploadImages(maxFiles: number) {
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 50 * 1024 * 1024, files: maxFiles },
   });
+  // Wrap multer so its errors (e.g. file too large) become clean 400s.
+  return (req: Request, res: Response, next: NextFunction): void => {
+    // The total-bytes ceiling for a body that declared no length, which multer's per-part
+    // limits are not (see requestLimits.ts). Called here rather than mounted as its own
+    // middleware because it counts bytes off the request stream, and everything between it
+    // and multer's `req.pipe()` has to be synchronous — one statement is as close as that
+    // gets. It answers the request itself if the body overruns, and multer then never calls
+    // back at all.
+    meterUploadBody(req, res);
+    upload.array("images")(req, res, (err: unknown) => {
+      if (err) {
+        // meterUploadBody above can have already answered 413 and unpiped this body mid-parse.
+        // It does not expect multer to call back at all after that, but a second write to a
+        // sent response would throw from in here, where nothing is listening.
+        if (res.headersSent) return;
+        // Multer says "Too many files" for the part count, which does not say how many are
+        // too many. That cap is one Iris chose rather than a property of multipart, so the
+        // refusal owes the caller the number and what to do about it.
+        const message =
+          (err as { code?: string }).code === "LIMIT_FILE_COUNT"
+            ? `Upload failed: at most ${maxFiles} file parts per request, since one session ` +
+              `carries at most ${maxFiles} pages however they arrive. Split a larger batch across sessions.`
+            : `Upload failed: ${(err as Error).message}`;
+        sendError(res, 400, "invalid_request", message);
+        return;
+      }
+      next();
+    });
+  };
 }
 
 // One row of `GET /v1/sessions` (see its handler below). Deliberately no lint result and no
@@ -236,7 +238,7 @@ export function sessionsRouter(cfg: IrisConfig, store: Store): Router {
   // for the request it was going to refuse. So the size the caller declares is checked
   // first (free), then how many bytes of upload are already arriving, then the caller's
   // upload budget for the minute — and only then is a byte of this body read.
-  r.post("/", requestSizeGate(), inFlightUploads, uploadBudget, uploadImages, async (req, res) => {
+  r.post("/", requestSizeGate(), inFlightUploads, uploadBudget, uploadImages(maxPages(cfg)), async (req, res) => {
     const files = Array.isArray(req.files) ? req.files : [];
     if (files.length === 0) {
       sendError(res, 400, "invalid_request", "At least one file part named 'images' is required (image or PDF)");
@@ -262,7 +264,7 @@ export function sessionsRouter(cfg: IrisConfig, store: Store): Router {
 
     let rendered: Awaited<ReturnType<typeof renderUploads>>;
     try {
-      rendered = await renderUploads(files, imageLimits);
+      rendered = await renderUploads(files, imageLimits, maxPages(cfg));
     } catch (e) {
       if (e instanceof UploadRejectedError || e instanceof PdfTooLargeError) {
         sendError(res, 400, "invalid_request", e.message);
@@ -442,6 +444,7 @@ export function sessionsRouter(cfg: IrisConfig, store: Store): Router {
         input,
         scratchRoot: paths.pdfScratchRoot(),
         timeoutSeconds: tagTimeoutSeconds(cfg),
+        maxPages: maxPages(cfg),
       });
       note((log) => log.event("tagged_pdf_fields", { ms: Date.now() - started, created: made.length }));
       return made.map((f) => ({ ...f, created: true as const }));
@@ -514,6 +517,7 @@ export function sessionsRouter(cfg: IrisConfig, store: Store): Router {
         values: values as Record<string, unknown>,
         scratchRoot: paths.pdfScratchRoot(),
         timeoutSeconds: tagTimeoutSeconds(cfg),
+        maxPages: maxPages(cfg),
         // The detailed report is for /how-it-works, so only in audit mode.
         detail: auditOn(cfg),
       });

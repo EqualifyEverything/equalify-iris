@@ -190,7 +190,37 @@ export interface IrisConfig {
     // rate over corrected pages rather than over whichever pages the slots landed on.
     // Normalized by loadConfig, so it is always an integer >= 0.
     recheck_sample_size: number;
+    // The most pages one session may hold, however they arrive: a PDF's page count, and the
+    // total across every uploaded file (#663). Cost and time grow with it, roughly linearly.
+    // Normalized by loadConfig; read it through maxPages(), which also covers a config
+    // built without loadConfig.
+    max_pages?: number;
   };
+}
+
+// Pages one session may hold when the deployment doesn't say.
+export const DEFAULT_MAX_PAGES = 25;
+// The most a deployment may set. Measured for #663: iris-pdf tags a 50-page document in about
+// 11 s at about 0.8 GB, and two tagger runs may go at once, so 100 pages is about 3.2 GB of
+// tagging alone. A higher number would let one setting take the machine.
+export const MAX_PAGES_CEILING = 100;
+
+// The page limit in effect: the normalized setting, or the default where a config was built
+// without loadConfig (tests, and the CLI's own config objects).
+export function maxPages(cfg: Pick<IrisConfig, "defaults"> | undefined): number {
+  return normalizeMaxPages(cfg?.defaults?.max_pages);
+}
+
+// Coerce a configured max_pages into a usable integer: missing or non-numeric is the
+// default, and anything else is floored and clamped to [1, MAX_PAGES_CEILING]. The same
+// "absent means the default, not zero" trap as the other normalizers: YAML reads a
+// valueless `max_pages:` as null, and Number(null) is 0. Exported for tests.
+export function normalizeMaxPages(value: unknown): number {
+  if (value === null || value === undefined) return DEFAULT_MAX_PAGES;
+  if (typeof value === "string" && value.trim() === "") return DEFAULT_MAX_PAGES;
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n)) return DEFAULT_MAX_PAGES;
+  return Math.min(MAX_PAGES_CEILING, Math.max(1, Math.floor(n)));
 }
 
 // Pages extracted in parallel when the deployment doesn't say. Modest on purpose:
@@ -836,6 +866,8 @@ export function loadConfig(path = process.env.IRIS_CONFIG ?? "config.yaml"): Iri
   parsed.defaults.recheck_sample_size = normalizeRecheckSampleSize(
     parsed.defaults.recheck_sample_size,
   );
+  // And for the page limit, which upload, rasterizing, /v1/limits and the tagger all read.
+  parsed.defaults.max_pages = normalizeMaxPages(parsed.defaults.max_pages);
   // Same treatment for each provider's output ceiling, so an adapter can read
   // block.max_tokens directly and never has to re-derive a default. Applied to
   // every provider block present, not just the referenced ones: validateConfig
