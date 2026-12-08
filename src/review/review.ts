@@ -7,7 +7,7 @@ import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openPdf, MAX_PAGES } from "../pdf/document.ts";
+import { openPdf, pageLimit } from "../pdf/document.ts";
 import { structTree, pageIndex, type Elem } from "../pdf/read.ts";
 import { pageOutline, headingsBefore } from "./outline.ts";
 import { IrisPdfError, EXIT, VERSION } from "../report.ts";
@@ -28,7 +28,7 @@ export type ReviewReport = {
 
 // Sends one Messages API request body and returns the response.
 export type Send = (body: Record<string, unknown>) => Promise<unknown>;
-export type ReviewOptions = { provider?: Provider; model?: string; password?: string; send?: Send; concurrency?: number };
+export type ReviewOptions = { provider?: Provider; model?: string; password?: string; send?: Send; concurrency?: number; maxPages?: number };
 
 // USD per million input and output tokens (September 2026). Claude: Anthropic's list prices;
 // Bedrock's regional profiles (us., eu., …) cost 10% more, global. ones do not.
@@ -88,7 +88,8 @@ export async function review(pdf: Uint8Array, opts: ReviewOptions = {}): Promise
   const { doc } = openPdf(pdf, { password: opts.password, readOnly: true });
   if (doc.getTrailer().get("Root", "StructTreeRoot").isNull()) throw new IrisPdfError("not_tagged", "The PDF is not tagged. Run iris-pdf tag first.", EXIT.badInput);
   const pages = doc.countPages();
-  if (pages > MAX_PAGES) throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${MAX_PAGES}.`);
+  const max = pageLimit(opts.maxPages);
+  if (pages > max) throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${max}.`);
   // A malformed tree must not crash the command: whatever the walk trips on is unreadable input.
   const root = (() => {
     try { return structTree(doc); } catch (e) {

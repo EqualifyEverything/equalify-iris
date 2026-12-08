@@ -17,11 +17,11 @@ export type PageReport = {
   mcids: number;
 };
 
-// --report-detail: where and why, not just how many. Capped so 25 pages stay
+// --report-detail: where and why, not just how many. Capped so 50 pages stay
 // under a megabyte: lists of 50 words of at most 40 characters, and a tree of
-// at most 2000 elements and 400 kB. It never holds a form value; a flattened
+// at most 4000 elements and 400 kB. It never holds a form value; a flattened
 // field's element gives its field name instead of its text.
-export const MAX_LISTED = 50, MAX_WORD = 40, MAX_ELEMENTS = 2000, MAX_TREE_BYTES = 400_000, MAX_EXCERPT = 80, MAX_ALT = 300;
+export const MAX_LISTED = 50, MAX_WORD = 40, MAX_ELEMENTS = 4000, MAX_TREE_BYTES = 400_000, MAX_EXCERPT = 80, MAX_ALT = 300;
 export type WordList = { count: number; words: string[] }; // words: the first MAX_LISTED
 export type PageDetail = {
   page: number;

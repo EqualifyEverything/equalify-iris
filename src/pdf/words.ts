@@ -15,7 +15,7 @@ export function textLayerWords(page: mupdf.PDFPage, keyed?: KeyedChar[]): PageWo
     if (cur) words.push(cur);
     cur = null;
   };
-  const stext = page.toDisplayList(false).toStructuredText("");
+  const list = page.toDisplayList(false), stext = list.toStructuredText("");
   const lines = fullLines(stext);
   let line = -1, at = 0;
   stext.walk({
@@ -43,6 +43,7 @@ export function textLayerWords(page: mupdf.PDFPage, keyed?: KeyedChar[]): PageWo
     },
   });
   flush();
+  stext.destroy(), list.destroy(); // freed now: mupdf's memory waits for collection otherwise
   // The two readings must agree character for character, or no code is known.
   if (!same || n !== keyed?.length) for (const w of words) delete w.codes;
   return words;

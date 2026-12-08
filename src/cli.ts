@@ -11,15 +11,15 @@ const USAGE = `iris-pdf ${VERSION}
 
 iris-pdf tag --pdf <in.pdf> --pages <pages.json> --out <out.pdf>
              [--values <values.json>] [--report <report.json>] [--lang <bcp47>] [--title <text>]
-             [--flatten] [--password <pw>] [--allow-signed] [--report-detail]
+             [--flatten] [--password <pw>] [--allow-signed] [--report-detail] [--max-pages <n>]
 iris-pdf fields --pdf <in.pdf> [--json] [--password <pw>]
 iris-pdf check --pdf <in.pdf>
-iris-pdf review --pdf <tagged.pdf> [--report <review.json>] [--provider anthropic|bedrock] [--model <id>] [--password <pw>]`;
+iris-pdf review --pdf <tagged.pdf> [--report <review.json>] [--provider anthropic|bedrock] [--model <id>] [--password <pw>] [--max-pages <n>]`;
 
 const OPTIONS = {
   pdf: { type: "string" }, pages: { type: "string" }, values: { type: "string" }, out: { type: "string" },
   report: { type: "string" }, lang: { type: "string" }, title: { type: "string" }, flatten: { type: "boolean" },
-  password: { type: "string" }, "allow-signed": { type: "boolean" }, "report-detail": { type: "boolean" },
+  password: { type: "string" }, "allow-signed": { type: "boolean" }, "report-detail": { type: "boolean" }, "max-pages": { type: "string" },
   provider: { type: "string" }, model: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
 } as const;
 
@@ -57,6 +57,9 @@ async function main(argv: string[]): Promise<number> {
     return command ? 0 : EXIT.badInput;
   }
 
+  const maxPages = args["max-pages"] === undefined ? undefined : Number(args["max-pages"]);
+  if (maxPages !== undefined && !(Number.isInteger(maxPages) && maxPages >= 1)) badArgs("--max-pages is a whole number of pages, 1 or more.");
+
   if (command === "fields") {
     const list = fields(readPdf(args.pdf), { password: args.password });
     if (args.json) console.log(JSON.stringify(list, null, 2));
@@ -72,7 +75,7 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "review") {
     if (args.provider && args.provider !== "anthropic" && args.provider !== "bedrock") badArgs("--provider is anthropic or bedrock.");
-    const result = await review(readPdf(args.pdf), { provider: args.provider as Provider, model: args.model, password: args.password });
+    const result = await review(readPdf(args.pdf), { provider: args.provider as Provider, model: args.model, password: args.password, maxPages });
     for (const { page, findings } of result.pages) for (const f of findings) console.log(`page ${page}\t${f.severity}\t${f.kind}\t${plain(f.element)}\t${plain(f.detail)}`);
     const failed = result.pages.filter((p) => p.error);
     for (const p of failed) console.error(`iris-pdf: review_failed: page ${p.page}: ${plain(p.error!)}`);
@@ -89,7 +92,7 @@ async function main(argv: string[]): Promise<number> {
   const opts: TagOptions = {
     values: args.values ? (readJson(args.values, "values") as TagOptions["values"]) : undefined,
     lang: args.lang, title: args.title, flatten: args.flatten, password: args.password,
-    allowSigned: args["allow-signed"], detail: args["report-detail"],
+    allowSigned: args["allow-signed"], detail: args["report-detail"], maxPages,
   };
   const report = newReport();
   const pdf = readPdf(args.pdf);

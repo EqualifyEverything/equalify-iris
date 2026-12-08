@@ -5,6 +5,13 @@ import { unmark, unmarkPage, withoutStrings } from "./content.ts";
 
 export const MAX_PAGES = 25; // matches Iris's MAX_PDF_PAGES
 
+// The page limit a caller asked for, else MAX_PAGES. NaN or Infinity would turn it off.
+export function pageLimit(maxPages?: number): number {
+  if (maxPages === undefined) return MAX_PAGES;
+  if (!Number.isInteger(maxPages) || maxPages < 1) throw new IrisPdfError("bad_arguments", "maxPages is a whole number of pages, 1 or more.", EXIT.badInput);
+  return maxPages;
+}
+
 export type Source = {
   doc: mupdf.PDFDocument;
   encrypted: boolean;
@@ -18,8 +25,8 @@ export type Source = {
 };
 
 // readOnly: only reading (listing fields), so the refusals that protect the
-// file from changes do not apply.
-export type OpenOptions = { password?: string; allowSigned?: boolean; readOnly?: boolean };
+// file from changes do not apply. maxPages: the page limit, MAX_PAGES unless a deployment sets its own.
+export type OpenOptions = { password?: string; allowSigned?: boolean; readOnly?: boolean; maxPages?: number };
 
 export function openPdf(bytes: Uint8Array, opts: OpenOptions = {}): Source {
   let doc: mupdf.PDFDocument;
@@ -58,9 +65,9 @@ export function openPdf(bytes: Uint8Array, opts: OpenOptions = {}): Source {
   // A damaged file cannot be updated in place. It is rewritten from what mupdf
   // repaired, which is also what the checks render as the original.
   if (source.repaired) warnings.push({ code: "repaired", detail: "The PDF was damaged; the output is a rewritten copy, not an update of the original bytes." });
-  const pages = doc.countPages();
-  if (pages > MAX_PAGES) {
-    throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${MAX_PAGES}.`);
+  const pages = doc.countPages(), max = pageLimit(opts.maxPages);
+  if (pages > max) {
+    throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${max}.`);
   }
   unkeyForms(doc);
   if (!root.get("StructTreeRoot").isNull()) {

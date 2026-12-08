@@ -32,6 +32,22 @@ test("--report-detail adds the detail to the report, and --help names it", () =>
   assert.match(run("tag", "--help").out, /--report-detail/);
 });
 
+test("--max-pages sets the page limit; a bad value is bad arguments, and --help names it", () => {
+  const out = join(dir, "max.pdf");
+  assert.equal(run(...tagArgs("text-simple", out, "--max-pages", "50")).code, 0);
+  const r = run(...tagArgs("text-simple", out, "--max-pages", "0"));
+  assert.equal(r.code, 3);
+  assert.match(r.err, /^iris-pdf: bad_arguments: --max-pages/);
+  assert.match(run("tag", "--help").out, /--max-pages/);
+  // fields, which Iris runs at upload, has no page limit: it only reads.
+  const big = new mupdf.PDFDocument();
+  for (let i = 0; i < 30; i++) big.insertPage(-1, big.addPage([0, 0, 612, 792], 0, {}, ""));
+  const thirty = join(dir, "thirty.pdf");
+  writeFileSync(thirty, big.saveToBuffer("").asUint8Array());
+  const listed = run("fields", "--pdf", thirty, "--json");
+  assert.deepEqual([listed.code, JSON.parse(listed.out)], [0, []]);
+});
+
 test("a refusal exits 1, writes no PDF, and still writes the report", () => {
   const out = join(dir, "no.pdf"), report = join(dir, "no.json");
   const r = run("tag", "--pdf", fixture("signed.pdf"), "--pages", fixture("form-acroform.pages.json"), "--out", out, "--report", report);

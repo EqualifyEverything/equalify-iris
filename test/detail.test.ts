@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import * as mupdf from "mupdf";
 import { tag, newReport, type TagOptions, type Report } from "../src/index.ts";
 import { MAX_ELEMENTS, MAX_EXCERPT, MAX_LISTED, MAX_WORD, type ElemDetail } from "../src/report.ts";
 import { readFixture, pagesOf, tagFixture } from "./helpers.ts";
@@ -64,10 +65,15 @@ test("detail never holds a form value, filled or flattened", () => {
 
 test("detail is capped: word lists, excerpts and the tree", () => {
   const extra = ["x".repeat(100), ...Array.from({ length: 60 }, (_, k) => `extra${k}`)].join(" ");
-  const many = Array.from({ length: MAX_ELEMENTS + 50 }, (_, k) => `<p>p${k}</p>`).join("");
-  const { detail } = detailed("text-simple", {}, { ...pagesOf("text-simple"), pages: [{ sourcePage: 1, html: `<p>${extra}</p>${many}` }] });
+  // More elements than the tree keeps, over two pages: a page holds at most 4000 words.
+  const half = Math.ceil((MAX_ELEMENTS + 50) / 2), many = (from: number) => Array.from({ length: half }, (_, k) => `<p>p${from + k}</p>`).join("");
+  const src = new mupdf.PDFDocument(readFixture("text-simple.pdf")), two = new mupdf.PDFDocument(), graft = two.newGraftMap();
+  graft.graftPage(-1, src, 0), graft.graftPage(-1, src, 0);
+  const report = newReport();
+  tag(two.saveToBuffer("").asUint8Array().slice(), { ...pagesOf("text-simple"), pages: [{ sourcePage: 1, html: `<p>${extra}</p>${many(0)}` }, { sourcePage: 2, html: many(half) }] }, { detail: true }, report);
+  const { detail } = report;
   const added = detail!.pages[0].added;
-  assert.deepEqual([added.count >= 61 + MAX_ELEMENTS, added.words.length], [true, MAX_LISTED]);
+  assert.deepEqual([added.count >= 61 + half, added.words.length], [true, MAX_LISTED]);
   assert.equal(added.words[0], "x".repeat(MAX_WORD - 1) + "…");
   const tree = all(detail!.structure!);
   assert.equal(tree.length, MAX_ELEMENTS);
