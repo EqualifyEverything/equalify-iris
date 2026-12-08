@@ -205,16 +205,16 @@ export const DEFAULT_MAX_PAGES = 25;
 // tagging alone. A higher number would let one setting take the machine.
 export const MAX_PAGES_CEILING = 100;
 
-// Coerce a configured max_pages into a usable integer: missing or non-numeric is the
-// default, and anything else is floored and clamped to [1, MAX_PAGES_CEILING]. The same
-// "absent means the default, not zero" trap as the other normalizers: YAML reads a
-// valueless `max_pages:` as null, and Number(null) is 0. Exported for tests.
 // The page limit in effect: the normalized setting, or the default where a config was built
 // without loadConfig (tests, and the CLI's own config objects).
 export function maxPages(cfg: Pick<IrisConfig, "defaults"> | undefined): number {
   return normalizeMaxPages(cfg?.defaults?.max_pages);
 }
 
+// Coerce a configured max_pages into a usable integer: missing or non-numeric is the
+// default, and anything else is floored and clamped to [1, MAX_PAGES_CEILING]. The same
+// "absent means the default, not zero" trap as the other normalizers: YAML reads a
+// valueless `max_pages:` as null, and Number(null) is 0. Exported for tests.
 export function normalizeMaxPages(value: unknown): number {
   if (value === null || value === undefined) return DEFAULT_MAX_PAGES;
   if (typeof value === "string" && value.trim() === "") return DEFAULT_MAX_PAGES;

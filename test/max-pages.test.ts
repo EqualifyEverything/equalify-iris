@@ -78,7 +78,10 @@ test("/v1/limits publishes the deployment's limit, for pages, a PDF and the uplo
       const body = await (await fetch(`http://127.0.0.1:${port}/v1/limits`)).json();
       assert.equal(body.max_pages, want);
       assert.equal(body.pdf.max_pages, want);
-      assert.equal(body.upload.max_files, want);
+      // The files a client can rely on: the page limit, or as many full-size images as fit in one
+      // request, whichever is fewer. At 50 that is the byte ceiling, not the page limit.
+      assert.equal(body.upload.max_files, Math.min(want, Math.floor(body.upload.max_request_bytes / body.image.max_bytes)));
+      if (want === 50) assert.ok(body.upload.max_files < 50, `50 full-size images do not fit one request (${body.upload.max_files})`);
     } finally {
       server.close();
     }
@@ -129,4 +132,13 @@ test("an iris-pdf without --max-pages is never sent it, so tagging still works a
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the pages of a whole upload are capped at the limit, however many files they arrive in", async () => {
+  const { renderUploads, UploadRejectedError } = await import("../src/pipeline/stage.ts");
+  const { resolveImageLimits } = await import("../src/providers/imageLimits.ts");
+  const limits = resolveImageLimits({ providers: { default: "openrouter", openrouter: { default_model: "m" } } } as never);
+  const images = Array.from({ length: 3 }, (_, i) => ({ originalname: `p${i}.png`, buffer: Buffer.from("png") }));
+  await assert.rejects(renderUploads(images, limits, 2), (e: Error) => e instanceof UploadRejectedError && /Too many pages \(3\); the maximum is 2\./.test(e.message));
+  assert.equal((await renderUploads(images, limits, 3)).pages.length, 3);
 });

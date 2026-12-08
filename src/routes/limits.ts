@@ -60,7 +60,14 @@ export function limitsRouter(cfg: IrisConfig): Router {
     // bounds rather than facts about documents (util/requestLimits.ts), and both are
     // enforced in front of multer rather than inside the handler, so a client that
     // batches uploads can see the shape of the request it should send.
-    upload: { max_files: maxPages(cfg), max_request_bytes: uploadCeilingBytes() },
+    // `max_files` is the number a client can rely on: the page limit, or as many images at the
+    // per-image cap as fit in one request, whichever is fewer. The route accepts up to the page
+    // limit (routes/sessions.ts), since smaller images fit more, but past this a batch of
+    // full-size images is refused for its bytes.
+    upload: {
+      max_files: Math.min(maxPages(cfg), Math.max(1, Math.floor(uploadCeilingBytes() / limits.max_image_bytes))),
+      max_request_bytes: uploadCeilingBytes(),
+    },
     // How often it may be asked, or null when this deployment does not limit request
     // volume in the app. Same rationale as the upload limits: a budget a client can read
     // is one it can pace itself against, instead of discovering it by being refused.

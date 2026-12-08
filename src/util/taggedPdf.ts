@@ -12,7 +12,8 @@ import type { IrisConfig } from "../config.ts";
 const execFileP = promisify(execFile);
 
 export const DEFAULT_TAG_TIMEOUT_SECONDS = 300;
-// Room for a 25-page document's PDF.
+// Room for what iris-pdf prints (`fields --json`, and its errors). The tagged PDF comes back
+// through `--out` on disk, so this does not grow with the page limit.
 const MAX_BUFFER = 64 * 1024 * 1024;
 
 // The first line `iris-pdf fields --help` prints, per command, or null when it did not run.
