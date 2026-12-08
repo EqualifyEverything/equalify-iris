@@ -50,6 +50,8 @@ test("a deployment can set its own page limit, and 50 pages tag and check", () =
   tag(fifty.saveToBuffer("").asUint8Array().slice(), { lang: "en", title: "t", pages }, { maxPages: 50 }, report);
   assert.deepEqual([report.pages.length, report.verification.differingPixels, report.verification.textPreserved], [50, 0, true]);
   const blank: PagesInput = { lang: "en", pages: [] };
+  // A limit that is not a whole number would switch it off.
+  for (const maxPages of [NaN, Infinity, 0, 2.5]) assert.equal(refusal(blankPdf(1), { maxPages }, blank).code, "bad_arguments", String(maxPages));
   const e = refusal(blankPdf(51), { maxPages: 50 }, blank);
   assert.deepEqual([e.code, e.message], ["too_many_pages", "The PDF has 51 pages; the limit is 50."]);
 });

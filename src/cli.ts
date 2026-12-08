@@ -57,6 +57,9 @@ async function main(argv: string[]): Promise<number> {
     return command ? 0 : EXIT.badInput;
   }
 
+  const maxPages = args["max-pages"] === undefined ? undefined : Number(args["max-pages"]);
+  if (maxPages !== undefined && !(Number.isInteger(maxPages) && maxPages >= 1)) badArgs("--max-pages is a whole number of pages, 1 or more.");
+
   if (command === "fields") {
     const list = fields(readPdf(args.pdf), { password: args.password });
     if (args.json) console.log(JSON.stringify(list, null, 2));
@@ -69,9 +72,6 @@ async function main(argv: string[]): Promise<number> {
     console.log(result.message);
     return result.passed === false ? EXIT.verification : 0;
   }
-
-  const maxPages = args["max-pages"] === undefined ? undefined : Number(args["max-pages"]);
-  if (maxPages !== undefined && !(Number.isInteger(maxPages) && maxPages >= 1)) badArgs("--max-pages is a whole number of pages, 1 or more.");
 
   if (command === "review") {
     if (args.provider && args.provider !== "anthropic" && args.provider !== "bedrock") badArgs("--provider is anthropic or bedrock.");

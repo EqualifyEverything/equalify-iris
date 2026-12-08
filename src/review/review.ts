@@ -7,7 +7,7 @@ import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openPdf, MAX_PAGES } from "../pdf/document.ts";
+import { openPdf, pageLimit } from "../pdf/document.ts";
 import { structTree, pageIndex, type Elem } from "../pdf/read.ts";
 import { pageOutline, headingsBefore } from "./outline.ts";
 import { IrisPdfError, EXIT, VERSION } from "../report.ts";
@@ -88,7 +88,7 @@ export async function review(pdf: Uint8Array, opts: ReviewOptions = {}): Promise
   const { doc } = openPdf(pdf, { password: opts.password, readOnly: true });
   if (doc.getTrailer().get("Root", "StructTreeRoot").isNull()) throw new IrisPdfError("not_tagged", "The PDF is not tagged. Run iris-pdf tag first.", EXIT.badInput);
   const pages = doc.countPages();
-  const max = opts.maxPages ?? MAX_PAGES;
+  const max = pageLimit(opts.maxPages);
   if (pages > max) throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${max}.`);
   // A malformed tree must not crash the command: whatever the walk trips on is unreadable input.
   const root = (() => {

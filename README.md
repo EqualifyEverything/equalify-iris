@@ -38,7 +38,7 @@ iris-pdf review --pdf out.pdf [--report review.json]   # optional AI review, bel
 | `--password` | Open an encrypted PDF. The output keeps its encryption. |
 | `--allow-signed` | Tag a signed PDF. This breaks the signature, and the report says so. |
 | `--report-detail` | Add `detail` to the report: where and why, below. |
-| `--max-pages` | The page limit, 25 unless set (`review` takes it too). |
+| `--max-pages` | The page limit, 25 unless set (`review` takes it too; `fields` has none, as it changes nothing). |
 
 ### pages.json
 
