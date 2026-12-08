@@ -74,7 +74,7 @@ const MAX_DIMENSION_PX = 8000;
 // `NORMAL_PAGE_MAX_PX` further down is also 2000 and is a different number: it picks
 // which explanation to print for an oversized page and has nothing to do with this
 // rule. Neither is enforced.) Iris used to
-// cross it: a 25-page PDF (util/pdf.ts MAX_PDF_PAGES) was 25 image blocks in the review
+// cross it: a 25-page PDF (the default `defaults.max_pages`) was 25 image blocks in the review
 // phase's call, and stayed safe only because those pages are rasterized at 150 DPI,
 // which puts a letter page at 1275x1650 — under the 2000 px the docs prescribe for
 // staying under the limit on all platforms. A 21-page TABLOID PDF broke that assumption

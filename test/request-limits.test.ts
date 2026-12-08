@@ -15,7 +15,6 @@ import {
 } from "../src/config.ts";
 import {
   MAX_UPLOAD_BYTES,
-  MAX_UPLOAD_FILES,
   __resetProxyWarning,
   __setUploadCeiling,
   generalRateLimit,
@@ -25,6 +24,7 @@ import {
   uploadGate,
   uploadRateLimit,
 } from "../src/util/requestLimits.ts";
+import { DEFAULT_MAX_PAGES as MAX_UPLOAD_FILES } from "../src/config.ts";
 import { limitsRouter } from "../src/routes/limits.ts";
 import { sessionsRouter } from "../src/routes/sessions.ts";
 import { Store } from "../src/store/db.ts";
@@ -472,10 +472,11 @@ test("a body that will not declare its size is metered as it arrives, and cut of
 // The real POST /v1/sessions, with auth stubbed out — what is under test is the middleware
 // in front of the handler, and standing up GitHub auth to reach it would test something
 // else. Only rejection paths are exercised: an upload that PASSES starts a real pipeline.
-async function serveUploadRoute() {
+async function serveUploadRoute(maxPages?: number) {
   const dir = mkdtempSync(join(tmpdir(), "iris-req-limits-"));
   const config = cfg();
   config.storage = { data_dir: dir, agents_dir: "agents", database: join(dir, "iris.sqlite") };
+  if (maxPages !== undefined) config.defaults = { ...config.defaults, max_pages: maxPages };
   const app = express();
   app.use("/v1/sessions", sessionsRouter(config, new Store(config.storage.database)));
   const server = app.listen(0);
@@ -750,3 +751,26 @@ test(
     }
   },
 );
+
+test("the part count follows the deployment's page limit (#663)", async () => {
+  const srv = await serveUploadRoute(30);
+  try {
+    const post = (n: number) => {
+      const fd = new FormData();
+      // Text files, so the request is refused for their type before anything is staged: this file
+      // exercises only refusals, and an accepted upload would start a real pipeline.
+      for (let i = 0; i < n; i++) fd.append("images", new Blob(["x"], { type: "text/plain" }), `page-${i}.txt`);
+      return fetch(srv.url, { method: "POST", body: fd });
+    };
+    // 26 parts is over the default and under this deployment's 30: not refused for the count.
+    const res = await post(26);
+    assert.equal(res.status, 400);
+    const under = (await res.json()) as { error: { message: string } };
+    assert.match(under.error.message, /Unsupported file type/, "refused for the type, which comes after the count");
+    const over = await post(31);
+    assert.equal(over.status, 400);
+    assert.match(((await over.json()) as { error: { message: string } }).error.message, /at most 30 file parts per request, since one session carries at most 30 pages/);
+  } finally {
+    srv.close();
+  }
+});

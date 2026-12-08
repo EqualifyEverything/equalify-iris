@@ -127,3 +127,8 @@ defaults:
   max_concurrent_runs: 2
   # Corrected pages re-checked per run, for measurement only. 0 turns it off.
   recheck_sample_size: 1
+  # Most pages one session may hold, as one PDF or across all uploaded files (1-100). Cost and
+  # time grow with it. Above 25, tagged PDFs need an iris-pdf with `tag --max-pages`
+  # (equalify-iris-pdf#62). A batch of more than about 34 large images can still hit the
+  # 128 MB request limit, so send those pages as one PDF.
+  max_pages: 25

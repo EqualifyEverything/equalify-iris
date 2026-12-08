@@ -1443,7 +1443,7 @@ async function runReader(
 // makes the paragraph above true. It did not used to be: the claim was that a
 // chronically unattributable issue pins the document to all-images, "which is
 // precisely the status quo" — and that reasoning holds only while all-images is
-// merely expensive. At MAX_PDF_PAGES it is over the context window, so on a 25-page
+// merely expensive. At the page limit it is over the context window, so on a 25-page
 // document the fallback was not a cost bound but a refused request, arriving after
 // extraction and assembly had both been paid for and ending the run with nothing
 // delivered (issue #134). The savings case — every issue attributed — is unchanged.

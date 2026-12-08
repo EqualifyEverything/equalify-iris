@@ -14,6 +14,8 @@ import {
   loadConfig,
   perAgentKeyWarning,
   promptCacheTtlWarning,
+  maxPages,
+  DEFAULT_MAX_PAGES,
 } from "./config.ts";
 import { Store } from "./store/db.ts";
 import { makeAuthMiddleware } from "./auth/middleware.ts";
@@ -24,7 +26,7 @@ import { settingsRouter } from "./routes/settings.ts";
 import { howItWorksPage } from "./eventIndex.ts";
 import { statsRouter } from "./routes/stats.ts";
 import { limitsRouter } from "./routes/limits.ts";
-import { clearPdfScratch, supportsReportDetail, taggedPdfCommand, taggedPdfStatus } from "./util/taggedPdf.ts";
+import { clearPdfScratch, supportsMaxPages, supportsReportDetail, taggedPdfCommand, taggedPdfStatus } from "./util/taggedPdf.ts";
 import { qualityRouter } from "./routes/quality.ts";
 import { suggestionsRouter } from "./routes/suggestions.ts";
 import { errorHandler, notFound, sendError } from "./routes/errors.ts";
@@ -276,6 +278,13 @@ if (pdfStatus) (pdfStatus.startsWith("WARNING") ? console.warn : console.log)(pd
 // tagged PDF does not wait on it. Not awaited: a slow iris-pdf must not hold the boot.
 const pdfCommand = taggedPdfCommand(cfg);
 if (pdfCommand && auditOn(cfg)) void supportsReportDetail(pdfCommand);
+// Above iris-pdf's own default of 25 pages, the tagger needs `--max-pages`, or it refuses the
+// longer PDFs this deployment now accepts. Said at boot rather than at the first refused PDF.
+if (pdfCommand && maxPages(cfg) > DEFAULT_MAX_PAGES) {
+  void supportsMaxPages(pdfCommand).then((ok) => {
+    if (!ok) console.warn(`WARNING: defaults.max_pages is ${maxPages(cfg)}, but this iris-pdf has no tag --max-pages, so it refuses a PDF over 25 pages. Take an iris-pdf from equalify-iris-pdf#62 on.`);
+  });
+}
 const app = express();
 // Whose address `req.ip` is. Off unless a deployment says how many proxies are in front
 // of it, because the rate limits below are only per-caller if this is right: unset behind

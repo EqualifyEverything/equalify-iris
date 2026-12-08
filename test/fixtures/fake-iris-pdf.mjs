@@ -9,7 +9,7 @@ const [command, ...rest] = process.argv.slice(2);
 const { values: a } = parseArgs({
   args: rest,
   strict: false,
-  options: { pdf: { type: "string" }, pages: { type: "string" }, values: { type: "string" }, out: { type: "string" }, report: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean" }, "report-detail": { type: "boolean" } },
+  options: { pdf: { type: "string" }, pages: { type: "string" }, values: { type: "string" }, out: { type: "string" }, report: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean" }, "report-detail": { type: "boolean" }, "max-pages": { type: "string" } },
 });
 const fail = (code, message, exit) => {
   process.stderr.write(`iris-pdf: ${code}: ${message}\n`);
@@ -20,6 +20,8 @@ if (a.help) {
   console.log("iris-pdf 0.0.0-fake");
   // Like iris-pdf from #52 on, `tag --help` lists --report-detail; FAKE_NO_DETAIL plays an older one.
   if (command === "tag" && !process.env.FAKE_NO_DETAIL) console.log("  --report-detail  add report.detail");
+  // Like iris-pdf from #62 on, `tag --help` lists --max-pages; FAKE_NO_MAX_PAGES plays an older one.
+  if (command === "tag" && !process.env.FAKE_NO_MAX_PAGES) console.log("  --max-pages <n>  most pages to accept (default 25)");
   process.exit(0);
 }
 const pdf = readFileSync(a.pdf, "utf8");
@@ -39,6 +41,8 @@ if (command === "fields" && pdf.includes("FLAT")) {
   ]));
 } else if (command === "tag" && a["report-detail"] && process.env.FAKE_NO_DETAIL) {
   fail("bad_arguments", "Unknown option --report-detail.", 3);
+} else if (command === "tag" && a["max-pages"] !== undefined && (process.env.FAKE_NO_MAX_PAGES || !/^[1-9]\d*$/.test(a["max-pages"]))) {
+  fail("bad_arguments", process.env.FAKE_NO_MAX_PAGES ? "Unknown option --max-pages." : "--max-pages must be a whole number of at least 1.", 3);
 } else if (command === "tag") {
   // So a test can tell whether a tag ran: one line per run, beside the source.
   appendFileSync(join(dirname(a.pdf), "tag-runs.txt"), "tag\n");
@@ -51,7 +55,7 @@ if (command === "fields" && pdf.includes("FLAT")) {
   if ("slow" in values) await new Promise((r) => setTimeout(r, 5000));
   const input = JSON.parse(readFileSync(a.pages, "utf8"));
   const mode = (statSync(a.values).mode & 0o777).toString(8);
-  writeFileSync(a.out, "%PDF-fake " + JSON.stringify({ source: pdf, input, values, mode, scratch: a.values }));
+  writeFileSync(a.out, "%PDF-fake " + JSON.stringify({ source: pdf, input, values, mode, scratch: a.values, maxPages: a["max-pages"] ?? null }));
   const detail = a["report-detail"]
     ? {
         structure: { type: "Document", kids: [{ type: "H1", page: 1, text: "Quarterly Report" }, { type: "P", page: 1, text: "Revenue grew." }] },

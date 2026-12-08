@@ -45,21 +45,38 @@ export function taggedPdfStatus(cfg: IrisConfig): string | null {
     : `WARNING: tagged_pdf.command is "${command}", but "${command} fields --help" did not run. Tagged PDFs are off.`;
 }
 
-// Whether this iris-pdf takes `tag --report-detail` (equalify-iris-pdf #52): its help lists the flag.
-// An older one refuses an unknown flag, so Iris asks first. Not blocking (it runs beside requests),
-// and warmed at boot (index.ts). Only a definite answer is kept: a help that ran and did or did not
-// list the flag. A probe that failed to run is asked again next time.
-const detailed = new Map<string, boolean>();
-export async function supportsReportDetail(command: string): Promise<boolean> {
-  const known = detailed.get(command);
+// What this iris-pdf's `tag --help` says, which is how Iris learns whether it takes a newer flag:
+// an older iris-pdf refuses an unknown one, so Iris asks first. Not blocking (it runs beside
+// requests), and warmed at boot (index.ts). Only a help that ran is kept; a probe that failed to
+// run is asked again next time, and answers "no flag" until then.
+const helps = new Map<string, string>();
+async function tagHelp(command: string): Promise<string | null> {
+  const known = helps.get(command);
   if (known !== undefined) return known;
   try {
     const { stdout } = await execFileP(command, ["tag", "--help"], { timeout: 30_000 });
-    detailed.set(command, String(stdout).includes("--report-detail"));
-    return detailed.get(command)!;
+    helps.set(command, String(stdout));
+    return helps.get(command)!;
   } catch {
-    return false;
+    return null;
   }
+}
+
+// `tag --report-detail` (equalify-iris-pdf #52).
+export async function supportsReportDetail(command: string): Promise<boolean> {
+  return (await tagHelp(command))?.includes("--report-detail") ?? false;
+}
+
+// `tag --max-pages <n>` (equalify-iris-pdf #62). Without it, iris-pdf refuses a PDF over its own
+// default of 25 pages, so a deployment allowing more needs an iris-pdf that takes it.
+export async function supportsMaxPages(command: string): Promise<boolean> {
+  return (await tagHelp(command))?.includes("--max-pages") ?? false;
+}
+
+// The flags every `tag` run gets for this deployment's page limit: `--max-pages` where this iris-pdf
+// takes it, and nothing where it does not, so an older iris-pdf keeps working at its own 25.
+async function pageFlags(command: string, maxPages: number | undefined): Promise<string[]> {
+  return maxPages !== undefined && (await supportsMaxPages(command)) ? ["--max-pages", String(maxPages)] : [];
 }
 
 export function tagTimeoutSeconds(cfg: IrisConfig): number {
@@ -144,9 +161,9 @@ export type TagInput = { lang?: string; title?: string; pages: { sourcePage: num
 // timings) where this iris-pdf supports it. It never holds a form value.
 export async function tagPdf(
   command: string,
-  args: { pdfPath: string; input: TagInput; values: Record<string, unknown>; scratchRoot: string; timeoutSeconds: number; detail?: boolean },
+  args: { pdfPath: string; input: TagInput; values: Record<string, unknown>; scratchRoot: string; timeoutSeconds: number; detail?: boolean; maxPages?: number },
 ): Promise<{ pdf: Buffer; report: unknown }> {
-  const extra = args.detail && (await supportsReportDetail(command)) ? ["--report-detail"] : [];
+  const extra = [...(args.detail && (await supportsReportDetail(command)) ? ["--report-detail"] : []), ...(await pageFlags(command, args.maxPages))];
   return inScratch(command, args, (out, report) => ({ pdf: readFileSync(out), report: JSON.parse(readFileSync(report, "utf8")) }), extra);
 }
 
@@ -154,9 +171,10 @@ export async function tagPdf(
 // names them the same way on every run. So tag it with no values and read them off the output.
 export async function createdFields(
   command: string,
-  args: { pdfPath: string; input: TagInput; scratchRoot: string; timeoutSeconds: number },
+  args: { pdfPath: string; input: TagInput; scratchRoot: string; timeoutSeconds: number; maxPages?: number },
 ): Promise<PdfField[]> {
-  return inScratch(command, { ...args, values: {} }, (out) => readFields(command, out));
+  // Tags too, so it gets the same page limit. `fields` itself has no page limit.
+  return inScratch(command, { ...args, values: {} }, (out) => readFields(command, out), await pageFlags(command, args.maxPages));
 }
 
 async function inScratch<T>(

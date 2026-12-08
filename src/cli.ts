@@ -2,7 +2,7 @@
 import { parseArgs } from "node:util";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve, extname, basename, join } from "node:path";
-import { auditOn, loadConfig } from "./config.ts";
+import { auditOn, loadConfig, maxPages } from "./config.ts";
 import { Store } from "./store/db.ts";
 import { Paths } from "./store/paths.ts";
 import { runPipeline } from "./pipeline/orchestrator.ts";
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
   }
   let rendered: Awaited<ReturnType<typeof renderUploads>>;
   try {
-    rendered = await renderUploads(files, imageLimits);
+    rendered = await renderUploads(files, imageLimits, maxPages(cfg));
   } catch (e) {
     const known = e instanceof UploadRejectedError || e instanceof PdfTooLargeError;
     console.error(known ? `Error: ${(e as Error).message}` : `Error: Could not process a PDF: ${(e as Error).message}`);

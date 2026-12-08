@@ -39,12 +39,13 @@ import { formatBytes } from "../providers/imageLimits.ts";
 // `uploadGate` caps the bytes of upload in flight across all requests — so peak upload
 // memory is a number an operator can compute instead of a function of what was sent.
 //
-// Neither can reject a convertible document. A session is capped at 25 pages
-// (util/pdf.ts MAX_PDF_PAGES) whatever they arrive as, so 25 files is already the most
-// an accepted upload can carry as images, and the heaviest legitimate request — 25
-// images at the per-image cap of ~3.7 MB — comes to ~92 MB. 128 MB clears that and
-// clears a large scanned PDF (multer's own 50 MB per-file ceiling) with room over.
-export const MAX_UPLOAD_FILES = 25;
+// A session is capped at the deployment's page limit whatever its pages arrive as
+// (`defaults.max_pages`, config.ts maxPages), so the part count follows that limit
+// (routes/sessions.ts). 128 MB clears a large scanned PDF (multer's own 50 MB per-file
+// ceiling) with room over, and 25 images at the per-image cap of ~3.7 MB (~92 MB). Past
+// about 34 such images it does not: a deployment that raises the page limit is raising it
+// for PDFs, and a batch of that many large photos is refused at this ceiling and has to
+// be split or sent as a PDF.
 export const MAX_UPLOAD_BYTES = 128 * 1024 * 1024;
 
 // The per-request ceiling as everything that depends on it reads it — the constant above,
@@ -316,8 +317,8 @@ function refuseTooLarge(
     413,
     "upload_too_large",
     `Upload too large: this request ${cause} and one request may carry at most ` +
-      `${formatBytes(maxBytes)} across all of its parts. A document of up to ${MAX_UPLOAD_FILES} pages ` +
-      `fits inside that; split a larger batch across sessions.`,
+      `${formatBytes(maxBytes)} across all of its parts. Split a larger batch across sessions, ` +
+      `or send the pages as one PDF.`,
     { max_bytes: maxBytes, ...details },
   );
 }

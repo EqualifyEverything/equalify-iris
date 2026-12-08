@@ -79,7 +79,7 @@ It is the number everyone asks for, so it is above — but it hides more than it
    2 of 100: 6.1¢ per page submitted, 6.2¢ per page delivered. A model that is cheap because it
    drops pages looks cheap on the wrong denominator.
 5. **Repeat runs on identical input disagree** — on 8 pages, and on 19, of the same 100.
-6. **The review steps ran on quarter-documents.** `limits.max_pages` is 25, so `read` and `edit` ran
+6. **The review steps ran on quarter-documents.** `defaults.max_pages` was 25, so `read` and `edit` ran
    four times over 25-page slices. **What a 100-page document costs to review as one document has
    never been measured**, and review is 51% of the bill.
 7. **One document, one genre, no ground truth.** See Scope.
