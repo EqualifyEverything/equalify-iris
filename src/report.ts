@@ -17,7 +17,7 @@ export type PageReport = {
   mcids: number;
 };
 
-// --report-detail: where and why, not just how many. Capped so 25 pages stay
+// --report-detail: where and why, not just how many. Capped so 50 pages stay
 // under a megabyte: lists of 50 words of at most 40 characters, and a tree of
 // at most 2000 elements and 400 kB. It never holds a form value; a flattened
 // field's element gives its field name instead of its text.

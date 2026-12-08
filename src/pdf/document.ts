@@ -18,8 +18,8 @@ export type Source = {
 };
 
 // readOnly: only reading (listing fields), so the refusals that protect the
-// file from changes do not apply.
-export type OpenOptions = { password?: string; allowSigned?: boolean; readOnly?: boolean };
+// file from changes do not apply. maxPages: the page limit, MAX_PAGES unless a deployment sets its own.
+export type OpenOptions = { password?: string; allowSigned?: boolean; readOnly?: boolean; maxPages?: number };
 
 export function openPdf(bytes: Uint8Array, opts: OpenOptions = {}): Source {
   let doc: mupdf.PDFDocument;
@@ -58,9 +58,9 @@ export function openPdf(bytes: Uint8Array, opts: OpenOptions = {}): Source {
   // A damaged file cannot be updated in place. It is rewritten from what mupdf
   // repaired, which is also what the checks render as the original.
   if (source.repaired) warnings.push({ code: "repaired", detail: "The PDF was damaged; the output is a rewritten copy, not an update of the original bytes." });
-  const pages = doc.countPages();
-  if (pages > MAX_PAGES) {
-    throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${MAX_PAGES}.`);
+  const pages = doc.countPages(), max = opts.maxPages ?? MAX_PAGES;
+  if (pages > max) {
+    throw new IrisPdfError("too_many_pages", `The PDF has ${pages} pages; the limit is ${max}.`);
   }
   unkeyForms(doc);
   if (!root.get("StructTreeRoot").isNull()) {

@@ -32,6 +32,15 @@ test("--report-detail adds the detail to the report, and --help names it", () =>
   assert.match(run("tag", "--help").out, /--report-detail/);
 });
 
+test("--max-pages sets the page limit; a bad value is bad arguments, and --help names it", () => {
+  const out = join(dir, "max.pdf");
+  assert.equal(run(...tagArgs("text-simple", out, "--max-pages", "50")).code, 0);
+  const r = run(...tagArgs("text-simple", out, "--max-pages", "0"));
+  assert.equal(r.code, 3);
+  assert.match(r.err, /^iris-pdf: bad_arguments: --max-pages/);
+  assert.match(run("tag", "--help").out, /--max-pages/);
+});
+
 test("a refusal exits 1, writes no PDF, and still writes the report", () => {
   const out = join(dir, "no.pdf"), report = join(dir, "no.json");
   const r = run("tag", "--pdf", fixture("signed.pdf"), "--pages", fixture("form-acroform.pages.json"), "--out", out, "--report", report);

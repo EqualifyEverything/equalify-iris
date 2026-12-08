@@ -42,6 +42,13 @@ test("refuses what it cannot safely change, each with its own code", () => {
   }
 });
 
+test("a deployment can set its own page limit", () => {
+  const blank: PagesInput = { lang: "en", pages: [] };
+  assert.ok(tag(blankPdf(30), blank, { maxPages: 50 }).length);
+  const e = refusal(blankPdf(51), { maxPages: 50 }, blank);
+  assert.deepEqual([e.code, e.message], ["too_many_pages", "The PDF has 51 pages; the limit is 50."]);
+});
+
 test("opens an encrypted PDF with its password", () => {
   const { report, doc } = tagFixture("text-simple", {});
   assert.equal(report.source.encrypted, false);
