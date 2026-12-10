@@ -20,7 +20,9 @@ step in plain language, with each step's settings and the API calls it made.
 
 We're focused on the most accessible HTML conversion we can deliver. Success rate, speed and cost were
 measured in [equalify-iris-bench](https://github.com/EqualifyEverything/equalify-iris-bench), now retired
-and archived (2026-12-10). The evals that replace it are #659 and #667.
+and archived (2026-12-10). Its replacement is the eval work in
+[#659](https://github.com/EqualifyEverything/equalify-iris/issues/659) and
+[#667](https://github.com/EqualifyEverything/equalify-iris/issues/667).
 
 ## Quick start
 

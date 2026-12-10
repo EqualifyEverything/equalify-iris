@@ -59,7 +59,7 @@ about a penny a page went onto the checker, and the end-to-end price sat still a
 
 **Model choice is not the main lever any more. The prompt is.**
 
-Reproduce the review rows with `node bystep.mjs runs-postswap-312` in the benchmark repo. Do not
+Reproduce the review rows with `node bystep.mjs runs-postswap-312` in the benchmark repo, which is archived and read-only. Do not
 read the price off `summary.json`: for a mixed-model round it prices every token at the page model's
 rate and reports **$4.21** against the per-agent $10.71. `bystep.mjs` prices per agent.
 

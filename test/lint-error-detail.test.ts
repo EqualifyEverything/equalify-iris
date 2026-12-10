@@ -170,8 +170,7 @@ test("axe-core and jsdom are pinned to exact versions, and to the ones installed
   // `GET /v1/quality` publishes deployment-wide. On a caret range that behaviour can
   // change on any redeploy with no commit to point at — including a change that makes a
   // failure like #144 appear or disappear — and an operator checking out this sha could
-  // not be sure they had the same linter. equalify-iris-bench ports this configuration so
-  // its accuracy numbers mean what Iris's mean, which only holds if both can name a version.
+  // not be sure they had the same linter.
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
     dependencies: Record<string, string>;
   };
