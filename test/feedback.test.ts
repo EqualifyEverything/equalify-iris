@@ -83,6 +83,8 @@ interface Fixture {
   accepted: string;
   // What the re-run agent returns for this fixture. `null` = no usable output.
   produces: string | null;
+  // What the CURRENT prompt ("Current prompt.") returns instead, when it differs.
+  baseline?: string | null;
 }
 
 // A context whose router replays a scripted answer per agent call. Fixtures are
@@ -171,8 +173,10 @@ function gateCtx(
           inFlight--;
         }
         const fix = image ? byImage.get(image)! : null;
-        if (!fix || fix.produces === null) return { text: JSON.stringify({ no_content: true }) };
-        return { text: JSON.stringify({ html: fix.produces }) };
+        const current = messages.some((m) => m.role === "system" && m.content.includes("Current prompt."));
+        const out = fix && current && fix.baseline !== undefined ? fix.baseline : fix?.produces ?? null;
+        if (out === null) return { text: JSON.stringify({ no_content: true }) };
+        return { text: JSON.stringify({ html: out }) };
       },
     },
     log: {
@@ -608,5 +612,50 @@ test("a deployment set to 1 still checks fixtures one at a time", async () => {
     );
     await regressionGate(ctx, "table.md", "# Target Agent\n\nUpdated prompt.\n");
     assert.equal(peak, 1, "the knob bounds this phase as it bounds the others");
+  });
+});
+
+// The gate judges a change, not a page: a fixture the current prompt fails too is not one
+// the change broke. On UIC the unchanged page.md failed 2 of its 3 fixtures, so without a
+// baseline nearly every proposal was blocked (2026-12-10).
+test("a fixture the current prompt also fails is excused, not held against the change", async () => {
+  await withTemp(async (dir) => {
+    const short = "<p>alpha</p>";
+    const { ctx, events } = gateCtx(dir, "table.md", [{ accepted: JUDGEABLE, produces: short, baseline: short }]);
+    const gate = await regressionGate(ctx, "table.md", "# Target Agent\n\nUpdated prompt.\n", "# Target Agent\n\nCurrent prompt.\n");
+    assert.equal(gate.passed, true);
+    assert.equal(gate.failures.length, 0);
+    assert.equal(gate.excused.length, 1);
+    assert.equal(events.find((e) => e.type === "regression_gate")?.data.excused, 1);
+  });
+});
+
+test("a fixture only the change fails still blocks it", async () => {
+  await withTemp(async (dir) => {
+    const { ctx } = gateCtx(dir, "table.md", [{ accepted: JUDGEABLE, produces: "<p>alpha</p>", baseline: JUDGEABLE }]);
+    const gate = await regressionGate(ctx, "table.md", "# Target Agent\n\nUpdated prompt.\n", "# Target Agent\n\nCurrent prompt.\n");
+    assert.equal(gate.passed, false);
+    assert.equal(gate.failures.length, 1);
+    assert.equal(gate.excused.length, 0);
+  });
+});
+
+test("without a baseline, the gate judges the change alone", async () => {
+  await withTemp(async (dir) => {
+    const short = "<p>alpha</p>";
+    const { ctx } = gateCtx(dir, "table.md", [{ accepted: JUDGEABLE, produces: short, baseline: short }]);
+    const gate = await regressionGate(ctx, "table.md", "# Target Agent\n\nUpdated prompt.\n");
+    assert.equal(gate.passed, false);
+    assert.equal(gate.excused.length, 0);
+  });
+});
+
+test("the feedback round passes the current prompt to the gate as its baseline", async () => {
+  await withTemp(async (dir) => {
+    const short = "<p>alpha</p>";
+    const { ctx, events } = gateCtx(dir, "table.md", [{ accepted: JUDGEABLE, produces: short, baseline: short }]);
+    await proposeAgentUpdatesFromFeedback(ctx, { agentFile: "table.md", before: "<p>a</p>", after: "<p>b</p>", feedback: "fix it" });
+    const gateLine = events.find((e) => e.type === "regression_gate");
+    assert.equal(gateLine?.data.excused, 1, "the round must re-check a failed fixture with the current prompt");
   });
 });

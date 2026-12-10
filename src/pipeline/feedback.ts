@@ -539,6 +539,10 @@ const EVAL_REGRESSION_EPS = 0.02;
 export interface RegressionResult {
   passed: boolean;
   failures: string[];
+  // Fixtures the candidate failed that the current prompt fails too. They are not held
+  // against the candidate: the gate asks whether a change breaks a page, and a page the
+  // current prompt already fails is not one the change broke.
+  excused: string[];
   meanCoverage: number | null; // mean content coverage of the candidate over fixtures
   scores: FixtureScores; // per-fixture, for the paired comparison (see pairedMeans)
 }
@@ -720,29 +724,39 @@ async function reRunAgentOnImage(
 // stored regression fixtures and verify each still passes. Blocks the change if
 // any fixture regresses, so an agent can't be changed in a way that breaks a use
 // it already handled. Passes when the agent has no fixtures yet.
+//
+// `baselineContent` is the prompt in use now. When given, a fixture the candidate fails
+// is checked again with it, and if it fails that too the fixture is excused rather than
+// failed. Without it, every change was judged on pages the current prompt could not pass
+// either: on UIC, the unchanged page.md failed 2 of its 3 fixtures (2026-12-10), so 9 of
+// 12 feedback proposals were blocked whatever they said. The re-check runs only on a
+// candidate failure, so a passing gate costs nothing extra.
 export async function regressionGate(
   ctx: PipelineContext,
   agentFile: string,
   updatedContent: string,
+  baselineContent?: string,
 ): Promise<RegressionResult> {
   const dir = ctx.paths.agentFixtures(agentFile);
-  if (!existsSync(dir)) return { passed: true, failures: [], meanCoverage: null, scores: {} };
+  if (!existsSync(dir)) return { passed: true, failures: [], excused: [], meanCoverage: null, scores: {} };
   const caseFiles = readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .sort()
     .reverse()
     .slice(0, MAX_GATE_FIXTURES);
-  if (caseFiles.length === 0) return { passed: true, failures: [], meanCoverage: null, scores: {} };
+  if (caseFiles.length === 0) return { passed: true, failures: [], excused: [], meanCoverage: null, scores: {} };
 
   const file = agentFile.endsWith(".md") ? agentFile : `${agentFile}.md`;
-  const updatedAgent: AgentSpec = {
+  const specFor = (content: string): AgentSpec => ({
     name: file.replace(/\.md$/, ""),
     file,
-    content: updatedContent,
-    capabilities: /\bvision\b/i.test(updatedContent) ? ["vision"] : ["text"],
+    content,
+    capabilities: /\bvision\b/i.test(content) ? ["vision"] : ["text"],
     sha: null,
     sessionBuilt: false,
-  };
+  });
+  const updatedAgent = specFor(updatedContent);
+  const baselineAgent = baselineContent === undefined ? null : specFor(baselineContent);
 
   // One fixture's verdict. Collected per fixture and folded in fixture order below,
   // rather than pushed as each finishes, because these run CONCURRENTLY: `failures` is
@@ -752,6 +766,7 @@ export async function regressionGate(
     image: string;
     score: number | null;
     failure: string | null;
+    excused?: boolean;
   }
 
   // Fixtures are independent — a stored image, its accepted output, and a score computed
@@ -796,36 +811,35 @@ export async function regressionGate(
     const imgPath = join(dir, c.image_file);
     if (!existsSync(imgPath)) return null;
     const img: InputImage = { name: c.source_image, order: 0, path: imgPath };
-    const blocks = await reRunAgentOnImage(ctx, updatedAgent, img);
-    if (blocks.length === 0) {
-      // fixtureScore's no-output rule, which never abstains — see its comment for
-      // why producing nothing scores 0 rather than dropping out of the mean.
-      const zero = fixtureScore(null, 0) as number;
-      return { image: c.image_file, score: zero, failure: `${c.image_file}: updated agent produced no output` };
-    }
-    // Content-preservation check: the updated agent must still reproduce the
-    // content it produced when this fixture was accepted. Compare the
-    // screen-reader-flattened text of the new output against the accepted output;
-    // a large drop means the change regressed a use we already shipped.
-    const candidateHtml = blocks.map((b) => b.html).join("\n\n");
-    const coverage = contentCoverage(c.accepted_html, candidateHtml);
-    const score = fixtureScore(coverage, blocks.length);
-    if (coverage !== null && coverage < MIN_CONTENT_COVERAGE) {
-      return {
-        image: c.image_file,
-        score,
-        failure: `${c.image_file}: only ${(coverage * 100).toFixed(0)}% of the accepted content remained`,
-      };
-    }
-    const verdict = await verifyAgentOutput(ctx, updatedAgent, img, blocks, "agent_regression");
-    return {
-      image: c.image_file,
-      score,
-      failure: verdict.ok ? null : `${c.image_file}: ${verdict.problems.join("; ") || "failed verification"}`,
+    const judge = async (agent: AgentSpec, who: string): Promise<{ score: number | null; failure: string | null }> => {
+      const blocks = await reRunAgentOnImage(ctx, agent, img);
+      if (blocks.length === 0) {
+        // fixtureScore's no-output rule, which never abstains — see its comment for
+        // why producing nothing scores 0 rather than dropping out of the mean.
+        return { score: fixtureScore(null, 0) as number, failure: `${c.image_file}: ${who} produced no output` };
+      }
+      // Content-preservation check: the agent must still reproduce the content it
+      // produced when this fixture was accepted. Compare the screen-reader-flattened
+      // text of the new output against the accepted output; a large drop means the
+      // change regressed a use we already shipped.
+      const coverage = contentCoverage(c.accepted_html, blocks.map((b) => b.html).join("\n\n"));
+      const score = fixtureScore(coverage, blocks.length);
+      if (coverage !== null && coverage < MIN_CONTENT_COVERAGE) {
+        return { score, failure: `${c.image_file}: only ${(coverage * 100).toFixed(0)}% of the accepted content remained` };
+      }
+      const verdict = await verifyAgentOutput(ctx, agent, img, blocks, "agent_regression");
+      return { score, failure: verdict.ok ? null : `${c.image_file}: ${verdict.problems.join("; ") || "failed verification"}` };
     };
+    const cand = await judge(updatedAgent, "updated agent");
+    if (cand.failure && baselineAgent) {
+      const base = await judge(baselineAgent, "current agent");
+      if (base.failure) return { image: c.image_file, score: cand.score, failure: cand.failure, excused: true };
+    }
+    return { image: c.image_file, score: cand.score, failure: cand.failure };
   });
 
   const failures: string[] = [];
+  const excused: string[] = [];
   const coverages: number[] = [];
   // Keyed by fixture as well as averaged: the eval gate compares this prompt against
   // the current one fixture-by-fixture (see pairedMeans), which a mean alone cannot
@@ -836,13 +850,20 @@ export async function regressionGate(
     if (!v) continue;
     scores[v.image] = v.score;
     if (v.score !== null) coverages.push(v.score);
-    if (v.failure) failures.push(v.failure);
+    if (v.failure) (v.excused ? excused : failures).push(v.failure);
   }
 
   const passed = failures.length === 0;
   const meanCoverage = coverages.length ? coverages.reduce((a, b) => a + b, 0) / coverages.length : null;
-  ctx.log.event("regression_gate", { agent: file, cases: caseFiles.length, passed, failures: failures.length, meanCoverage });
-  return { passed, failures, meanCoverage, scores };
+  ctx.log.event("regression_gate", {
+    agent: file,
+    cases: caseFiles.length,
+    passed,
+    failures: failures.length,
+    excused: excused.length,
+    meanCoverage,
+  });
+  return { passed, failures, excused, meanCoverage, scores };
 }
 
 // Score an agent's content against each of its regression fixtures, and return both
@@ -993,7 +1014,7 @@ export async function proposeAgentUpdatesFromFeedback(
 
   // Existing library agent: gate the proposed update on its regression fixtures —
   // never propose a change that breaks a use it already handled.
-  const gate = await regressionGate(ctx, target.file, updated);
+  const gate = await regressionGate(ctx, target.file, updated, target.content);
   if (!gate.passed) {
     ctx.log.event("agent_update_blocked", { agent: target.file, failures: gate.failures });
     return [];

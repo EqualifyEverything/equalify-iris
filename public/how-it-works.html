@@ -186,6 +186,12 @@
       <section class="box step" id="step-result" aria-labelledby="step-result-h">
         <h2 id="step-result-h">5. Result</h2>
         <p class="what" id="what-result"><span class="who code">Code<span class="visually-hidden">:</span></span> Readable names are added, and any problem left open is listed in the HTML. Feedback starts a new run of the same document.</p>
+        <p id="learn-result"><span class="who ai">AI<span class="visually-hidden">:</span></span> When feedback changes the document, Iris also learns from it, for later documents:</p>
+        <ul aria-labelledby="learn-result">
+          <li>The feedback is written as a short lesson and saved. A lesson about accessibility is added to the page agent's instructions on every later run. Any other lesson is added once feedback on two documents teaches it. At most 6 lessons are added.</li>
+          <li>Iris also drafts a change to the page agent's instructions and tries it on the 3 newest saved pages. A page counts against the change only if the current instructions get it right.</li>
+          <li>If the change passes, a public "Agent update proposal" issue is opened for the maintainers, quoting the lesson and your feedback. If it fails, nothing is filed, but the lesson stays saved.</li>
+        </ul>
         <div id="set-result"></div>
         <div id="stage-result"></div>
         <div id="calls-result"></div>
@@ -326,6 +332,9 @@
       reextract_complete: (e) => 'Re-read ' + plural(e.pages.length, 'page') + (e.failed && e.failed.length ? '; ' + e.failed.length + ' kept their earlier version' : '') + '.',
       page_lessons_injected: (e) => 'Lessons from earlier feedback were added to the page agent\'s instructions (' + e.chars.toLocaleString() + ' characters).',
       feedback_learned: (e) => 'Iris learned a lesson for the ' + e.agent + ' agent from this feedback: ' + e.instruction,
+      regression_gate: (e) => 'Iris tried a change to the ' + e.agent + ' agent on ' + plural(e.cases, 'saved page') + ': ' + (e.failures ? plural(e.failures, 'page was', 'pages were') + ' made worse' : 'none was made worse') + (e.excused ? ', and ' + plural(e.excused, 'page fails', 'pages fail') + ' with the current instructions too, so ' + (e.excused === 1 ? 'it does' : 'they do') + ' not count' : '') + '.',
+      agent_update_blocked: (e) => (e.reason === 'eval_regression' ? 'The change scored lower than the current instructions on the saved pages' : 'The change made saved pages worse') + ', so no issue is filed. The lesson stays saved.',
+      agent_updates_proposed: () => 'The change passed both checks. It is saved for the maintainers, to be filed as a public "Agent update proposal" issue.',
     };
     function stepWords(step) {
       return ({ extract: 'write a page', verify: 'check a page', correct: 'fix a page', recheck_sampled: 'check a fixed page again', read: 'read the document', edit: 'fix the document' })[step] || step;
@@ -676,7 +685,7 @@
     // can be quoted in a public "agent suggestion" issue.
     function feedbackFormHtml() {
       return '<form id="feedback-form" data-k="fb"><label for="feedback-text">Not quite right? Tell Iris what to fix</label>'
-        + '<p class="hint" id="feedback-hint">Iris works on this document again with your feedback, as a new run you can follow here. For example: “Keep footnotes separate from body text.” If Iris meets content that needs a new agent, it may open a public “agent suggestion” issue on the project, quoting what you type.</p>'
+        + '<p class="hint" id="feedback-hint">Iris works on this document again with your feedback, as a new run you can follow here. For example: “Keep footnotes separate from body text.” Iris may also open a public “Agent update proposal” issue on the project, quoting what you type.</p>'
         + '<input id="feedback-text" type="text" aria-describedby="feedback-hint" autocomplete="off">'
         + '<button id="feedback-btn" type="submit" class="secondary">Re-run with this feedback</button></form>';
     }
