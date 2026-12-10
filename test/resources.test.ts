@@ -1,6 +1,5 @@
 // Memory a tag run holds, by page count. Gates on growth per page, not on absolute sizes,
-// which depend on the machine. The tagger reads at most MAX_PAGES (25) pages, so growth per page
-// bounds a worst-case run. Peak RSS includes mupdf's WASM memory, which is never returned
+// which depend on the machine. Growth per page bounds a worst-case run. Peak RSS includes mupdf's WASM memory, which is never returned
 // to the OS before the process exits. Linux only: maxRSS is in kilobytes there.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -41,9 +40,10 @@ function peakMb(n: number, path: string): number {
   return JSON.parse(r.stdout).maxRssKb / 1024;
 }
 
-// Measured at 8 to 10 MB per page on Linux x64 (Node 24). The ceiling is twice that: it fails on a
-// change that doubles what each page holds, not on noise. Record the figures in docs/run-log.md.
-const CEILING_MB_PER_PAGE = 20;
+// Measured at 4 to 5 MB per page on Linux x64 (Node 24) between 4 and 24 pages, after #62; memory then
+// plateaus (about 265 MB at 50 pages). The ceiling is twice that: it fails on a change that
+// doubles what each page holds, not on noise. Record the figures in docs/run-log.md.
+const CEILING_MB_PER_PAGE = 10;
 const SMALL = 4, LARGE = 24;
 
 function perPage(path: string): number {
