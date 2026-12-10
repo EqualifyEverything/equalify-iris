@@ -189,7 +189,7 @@
         <p id="learn-result"><span class="who ai">AI<span class="visually-hidden">:</span></span> When feedback changes the document, Iris also learns from it, for later documents:</p>
         <ul aria-labelledby="learn-result">
           <li>The feedback is written as a short lesson and saved. A lesson about accessibility is added to the page agent's instructions on every later run. Any other lesson is added once feedback on two documents teaches it. At most 6 lessons are added.</li>
-          <li>Iris also drafts a change to the page agent's instructions and tries it on the 3 newest saved pages. A page counts against the change only if the current instructions get it right.</li>
+          <li>Iris also drafts a change to the page agent's instructions and tries it on the 3 newest saved pages. A page counts against the change unless the current instructions fail it the same way.</li>
           <li>If the change passes, a public "Agent update proposal" issue is opened for the maintainers, quoting the lesson and your feedback. If it fails, nothing is filed, but the lesson stays saved.</li>
         </ul>
         <div id="set-result"></div>
