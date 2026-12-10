@@ -2298,7 +2298,15 @@ Written by `src/pipeline/feedback.ts`.
 
 The candidate prompt was re-run against the agent's stored fixtures before anything was proposed:
 `agent` is the file, `cases` how many fixtures were read, `passed` whether all of them held,
-`failures` **how many** did not, and `meanCoverage` the mean of the candidate's fixture scores.
+`failures` **how many** did not, `excused` how many the candidate failed but the current prompt fails
+too, and `meanCoverage` the mean of the candidate's fixture scores.
+
+An excused fixture does not block. A page the current prompt already fails is not one the change
+broke. It is excused only for the same failure: lost content, no output, or a failed verification.
+The current prompt is re-run only on a fixture the candidate failed.
+
+Before `excused`, the unchanged page.md failed 2 of its 3 UIC fixtures, so most proposals were
+blocked whatever they said.
 
 `failures` here is a count. On [`agent_update_blocked`](#agent_update_blocked) the field of the same
 name is the list of strings behind it, and both lines are written for the same blocked update — so
