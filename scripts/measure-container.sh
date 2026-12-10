@@ -15,7 +15,7 @@
 #   PDF_DIR    the tagger package inside the image (default /opt/iris-pdf)
 #   PAGES      pages in the generated scan        (default 25, the tagger's limit)
 #   LIMIT      memory limit for tag1 and tag2     (default 2g)
-#   LOW_LIMIT  memory limit for oom and timeout   (default 400m)
+#   LOW_LIMIT  memory limit for oom and timeout   (default 220m)
 #   INIT       1 runs the server containers with an init process (docker --init)
 #   PLATFORM   passed to docker run --platform    (default: the host's)
 set -euo pipefail
@@ -26,7 +26,7 @@ TAGGER=${TAGGER:-/opt/iris-pdf/bin/iris-pdf}
 PDF_DIR=${PDF_DIR:-/opt/iris-pdf}
 PAGES=${PAGES:-25}
 LIMIT=${LIMIT:-2g}
-LOW_LIMIT=${LOW_LIMIT:-400m}
+LOW_LIMIT=${LOW_LIMIT:-220m}
 FIXTURES=$(cd "$FIXTURES" && pwd)
 init=()
 [ "${INIT:-}" = 1 ] && init=(--init)
