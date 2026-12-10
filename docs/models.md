@@ -180,8 +180,8 @@ part.
 
 ## Re-running any of it
 
-The rounds live in the benchmark repo (`equalify-iris-bench`), which drives this API rather than
-importing Iris. Every round persists its raw model replies, so **reading a paid round back costs
+The rounds live in the benchmark repo (`equalify-iris-bench`, retired and archived 2026-12-10,
+still readable), which drove this API rather than importing Iris. Every round persists its raw model replies, so **reading a paid round back costs
 nothing.**
 
 ```bash
