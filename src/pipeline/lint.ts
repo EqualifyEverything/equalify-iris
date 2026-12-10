@@ -401,8 +401,8 @@ export function isKnownLanguage(subtag: string): boolean {
 // wide. On a range, that behaviour can change on any redeploy with no commit to point
 // at — including a change that makes a failure like #144 appear or disappear — and an
 // operator investigating a checkout of the same sha could not be sure they had the same
-// linter. equalify-iris-bench ports this configuration deliberately so its accuracy
-// numbers mean the same thing as Iris's, which only holds if both can name one version.
+// linter. (equalify-iris-bench ported this configuration so its numbers matched Iris's;
+// it is retired and archived, so nothing outside this repo needs to match it now.)
 export async function runAxe(html: string): Promise<LintResult> {
   let dom: JSDOM;
   try {
