@@ -598,11 +598,12 @@ test("a screen reader hears who does a step as a label, and how many things to l
 });
 
 test("the feedback learning loop says whether a proposal is filed", () => {
-  assert.equal(lib.SAY.regression_gate({ agent: "page.md", cases: 3, failures: 0, excused: 2 }),
+  const say = lib.SAY as Record<string, (e: Record<string, unknown>) => string>;
+  assert.equal(say.regression_gate({ agent: "page.md", cases: 3, failures: 0, excused: 2 }),
     "Iris tried a change to the page.md agent on 3 saved pages: none was made worse, and 2 pages fail with the current instructions too, so they do not count.");
-  assert.equal(lib.SAY.regression_gate({ agent: "page.md", cases: 3, failures: 1, excused: 0 }),
+  assert.equal(say.regression_gate({ agent: "page.md", cases: 3, failures: 1, excused: 0 }),
     "Iris tried a change to the page.md agent on 3 saved pages: 1 page was made worse.");
-  assert.equal(lib.SAY.agent_update_blocked({ agent: "page.md", failures: ["x"] }), "The change made saved pages worse, so no issue is filed. The lesson stays saved.");
-  assert.match(lib.SAY.agent_update_blocked({ agent: "page.md", reason: "eval_regression" }), /^The change scored lower/);
-  assert.match(lib.SAY.agent_updates_proposed({}), /"Agent update proposal" issue/);
+  assert.equal(say.agent_update_blocked({ agent: "page.md", failures: ["x"] }), "The change made saved pages worse, so no issue is filed. The lesson stays saved.");
+  assert.match(say.agent_update_blocked({ agent: "page.md", reason: "eval_regression" }), /^The change scored lower/);
+  assert.match(say.agent_updates_proposed({}), /"Agent update proposal" issue/);
 });

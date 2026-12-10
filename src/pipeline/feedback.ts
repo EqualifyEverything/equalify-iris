@@ -726,8 +726,8 @@ async function reRunAgentOnImage(
 // it already handled. Passes when the agent has no fixtures yet.
 //
 // `baselineContent` is the prompt in use now. When given, a fixture the candidate fails
-// is checked again with it, and if it fails that too the fixture is excused rather than
-// failed. Without it, every change was judged on pages the current prompt could not pass
+// is checked again with it, and if it fails the same check too the fixture is excused
+// rather than failed. Without it, every change was judged on pages the current prompt could not pass
 // either: on UIC, the unchanged page.md failed 2 of its 3 fixtures (2026-12-10), so 9 of
 // 12 feedback proposals were blocked whatever they said. The re-check runs only on a
 // candidate failure, so a passing gate costs nothing extra.
@@ -778,6 +778,9 @@ export async function regressionGate(
   //
   // The two calls WITHIN a fixture stay sequential, because the second judges the output
   // of the first.
+  // With a baseline, a fixture the candidate fails costs up to 2 more calls (the current
+  // prompt's re-run and verification), after the candidate's: up to 4 per fixture, 12 per
+  // gate. A fixture the candidate passes costs no more than before.
   //
   // It costs tokens, and this is where the trade is stated rather than left in the diff's
   // shadow. Both of a fixture's calls carry a cached head built from the CANDIDATE prompt
@@ -811,12 +814,15 @@ export async function regressionGate(
     const imgPath = join(dir, c.image_file);
     if (!existsSync(imgPath)) return null;
     const img: InputImage = { name: c.source_image, order: 0, path: imgPath };
-    const judge = async (agent: AgentSpec, who: string): Promise<{ score: number | null; failure: string | null }> => {
+    // `kind` says which check failed, so an excuse can require the SAME failure: a change
+    // that adds a misread is not excused by a current prompt that only lost coverage.
+    type Judged = { score: number | null; failure: string | null; kind: "output" | "coverage" | "verify" | null };
+    const judge = async (agent: AgentSpec, who: string): Promise<Judged> => {
       const blocks = await reRunAgentOnImage(ctx, agent, img);
       if (blocks.length === 0) {
         // fixtureScore's no-output rule, which never abstains — see its comment for
         // why producing nothing scores 0 rather than dropping out of the mean.
-        return { score: fixtureScore(null, 0) as number, failure: `${c.image_file}: ${who} produced no output` };
+        return { score: fixtureScore(null, 0) as number, failure: `${c.image_file}: ${who} produced no output`, kind: "output" };
       }
       // Content-preservation check: the agent must still reproduce the content it
       // produced when this fixture was accepted. Compare the screen-reader-flattened
@@ -825,15 +831,17 @@ export async function regressionGate(
       const coverage = contentCoverage(c.accepted_html, blocks.map((b) => b.html).join("\n\n"));
       const score = fixtureScore(coverage, blocks.length);
       if (coverage !== null && coverage < MIN_CONTENT_COVERAGE) {
-        return { score, failure: `${c.image_file}: only ${(coverage * 100).toFixed(0)}% of the accepted content remained` };
+        return { score, failure: `${c.image_file}: only ${(coverage * 100).toFixed(0)}% of the accepted content remained`, kind: "coverage" };
       }
       const verdict = await verifyAgentOutput(ctx, agent, img, blocks, "agent_regression");
-      return { score, failure: verdict.ok ? null : `${c.image_file}: ${verdict.problems.join("; ") || "failed verification"}` };
+      return verdict.ok
+        ? { score, failure: null, kind: null }
+        : { score, failure: `${c.image_file}: ${verdict.problems.join("; ") || "failed verification"}`, kind: "verify" };
     };
     const cand = await judge(updatedAgent, "updated agent");
     if (cand.failure && baselineAgent) {
       const base = await judge(baselineAgent, "current agent");
-      if (base.failure) return { image: c.image_file, score: cand.score, failure: cand.failure, excused: true };
+      if (base.kind === cand.kind) return { image: c.image_file, score: cand.score, failure: cand.failure, excused: true };
     }
     return { image: c.image_file, score: cand.score, failure: cand.failure };
   });

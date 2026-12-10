@@ -659,3 +659,21 @@ test("the feedback round passes the current prompt to the gate as its baseline",
     assert.equal(gateLine?.data.excused, 1, "the round must re-check a failed fixture with the current prompt");
   });
 });
+
+test("a different failure is not excused: a new misread blocks even where the current prompt loses content", async () => {
+  await withTemp(async (dir) => {
+    // The current prompt keeps too little content (a coverage failure); the candidate keeps it
+    // all, but the verifier rejects it. That is a new failure, so it must block.
+    const { ctx } = gateCtx(dir, "table.md", [{ accepted: JUDGEABLE, produces: JUDGEABLE, baseline: "<p>alpha</p>" }]);
+    const router = ctx.router as { complete: (...a: unknown[]) => Promise<{ text: string }> };
+    const inner = router.complete.bind(router);
+    router.complete = async (agent: unknown, cap: unknown, messages: unknown, opts: unknown) => {
+      const r = await inner(agent, cap, messages, opts);
+      const isVerify = agent === "feedback" && !(messages as { content: string }[]).some((m) => /TASK: train/.test(m.content));
+      return isVerify ? { text: JSON.stringify({ faithful: false, accessible: true, problems: ["misread"] }) } : r;
+    };
+    const gate = await regressionGate(ctx, "table.md", "# Target Agent\n\nUpdated prompt.\n", "# Target Agent\n\nCurrent prompt.\n");
+    assert.equal(gate.passed, false);
+    assert.equal(gate.excused.length, 0);
+  });
+});
