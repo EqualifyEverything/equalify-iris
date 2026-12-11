@@ -928,6 +928,21 @@ jobs:
             through a `ModelProvider` abstraction (`src/providers/`) with Bedrock and OpenRouter
             adapters. The project is AGPL-3.0-or-later.
 
+            `packages/iris-pdf` is a second package in this repository: the tagger Iris runs as a
+            subprocess to tag a PDF from Iris's HTML and fill its form fields (own manifest,
+            lockfile and tests; imported from equalify-iris-pdf). When the diff touches it, also
+            check, as blocking: **accessibility of the output PDF** (wrong or missing structure
+            elements, broken reading order, mis-mapped headings, lists or tables, lost alt text,
+            missing `/Lang` or title, artifacts tagged as content, anything that regresses
+            PDF/UA conformance: a tagged PDF less accessible than its source HTML is a bug);
+            **document integrity** (the update must not corrupt the PDF, drop visible content,
+            or change its rendering); **untrusted PDF and HTML input** (unbounded memory or
+            recursion, missing size or page limits, unescaped shelling out, path escapes); and
+            tests that assert on the PDF's actual structure, not just "no throw". Any change to a
+            file under `test/` or `packages/iris-pdf/test/` that is not new coverage needs a
+            stated reason: weakened assertions, deleted tests and loosened tolerances are
+            blocking without one.
+
             ## The severity bar — apply this to every finding before you post
 
             The "Must flag" list below says what to *look at*. It does not say that everything
