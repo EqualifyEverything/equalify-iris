@@ -1,0 +1,11 @@
+#!/bin/sh
+# The command Iris runs as `tagged_pdf.command` (set IRIS_PDF_COMMAND to this file's path in
+# the image). It exists for two reasons:
+#
+# 1. packages/iris-pdf/src/cli.ts has no executable bit and needs `node` to run it.
+# 2. It makes the tagger the process the kernel kills first when the container runs out of
+#    memory. A tag holds hundreds of MB, and without this the kernel could pick Iris itself,
+#    which fails every session in flight. Raising your own oom_score_adj needs no privilege,
+#    and Tesseract and any other child inherit it. Measured in equalify-iris#672.
+echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
+exec node "$(dirname "$0")/../src/cli.ts" "$@"
