@@ -120,7 +120,8 @@ jobs:
           docker run --rm --network none --entrypoint /opt/iris-pdf/bin/iris-pdf "$img" fields --help | head -1 | grep -q '^iris-pdf '
           test "$(docker run --rm --entrypoint id "$img" -un)" = node
           docker run --rm --entrypoint sh "$img" -c 'test -z "$(find /opt/iris-pdf /app/packages -name "*.pdf" 2>/dev/null)"'
-          docker run --rm --entrypoint cat "$img" /proc/1/comm | grep -qx tini
+          # Default entrypoint, so PID 1 is whatever the image starts first.
+          docker run --rm "$img" cat /proc/1/comm | grep -qx tini
       - name: Measure the image (memory and leftover processes)
         continue-on-error: true
         run: scripts/measure-container.sh | tee "$GITHUB_STEP_SUMMARY"
