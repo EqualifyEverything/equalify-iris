@@ -39,7 +39,8 @@ storage:
   session_retention_days:
 
 # Optional: return the uploaded PDF tagged, with form fields filled. Needs the `iris-pdf`
-# command from https://github.com/EqualifyEverything/equalify-iris-pdf. Blank turns it off.
+# command: the Docker image ships it at /opt/iris-pdf/bin/iris-pdf (source in packages/iris-pdf).
+# Blank turns it off.
 # Form values are used for one request and never stored.
 tagged_pdf:
   command: ${IRIS_PDF_COMMAND}
@@ -129,6 +130,6 @@ defaults:
   recheck_sample_size: 1
   # Most pages one session may hold, as one PDF or across all uploaded files (1-100). Cost and
   # time grow with it. Above 25, tagged PDFs need an iris-pdf with `tag --max-pages`
-  # (equalify-iris-pdf#62). A batch of more than about 34 large images can still hit the
+  # (the bundled one has it). A batch of more than about 34 large images can still hit the
   # 128 MB request limit, so send those pages as one PDF.
   max_pages: 25

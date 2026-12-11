@@ -1,5 +1,7 @@
 # equalify-iris-pdf
 
+> This package now lives in [equalify-iris](https://github.com/EqualifyEverything/equalify-iris) under `packages/iris-pdf`. It keeps its own manifest, lockfile, CLI and `npm test`, and the Iris image ships it. Issues and pull requests go to equalify-iris.
+
 Use accessible HTML to tag and update a PDF.
 
 [Iris](https://github.com/EqualifyEverything/equalify-iris) turns page images into accessible HTML. This tool takes that HTML and the original PDF, and gives back **the same PDF, tagged**: a structure tree a screen reader can follow, with form fields filled in if you give it values. The page looks exactly as it did.
