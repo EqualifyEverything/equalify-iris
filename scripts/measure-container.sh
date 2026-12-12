@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Memory and process behaviour of an Iris image that includes the PDF tagger, under a hard
 # container memory limit. Prints a table; asserts nothing. Absolute numbers depend on the host,
-# so keep them in docs/run-log.md with the architecture and kernel. Needs Docker with cgroup v2.
+# so record them with the architecture and kernel in the migration issue, equalify-iris#672. Needs Docker with cgroup v2.
 #
 #   IMAGE=iris-monorepo:check FIXTURES=packages/iris-pdf/test/fixtures scripts/measure-container.sh [scenario...]
 #
