@@ -13,10 +13,13 @@ needed to run Iris — see the [README](../README.md) for that, and
 
 `ci.yml` runs on every PR and push to `main`, and `main`'s ruleset requires it to pass:
 
-- **`test`**: `npm ci`, typecheck, `npm test`, `./test/e2e.sh`, `actionlint` and `shellcheck`.
+- **`test`**: `npm ci`, typecheck, `npm test`, `./test/e2e.sh`, `actionlint` and `shellcheck`. For `packages/iris-pdf`, from its own lockfile: `npm ci`, typecheck and `npm test`. Tesseract and veraPDF are installed and required, so the tagger's tests cannot skip, and Iris's suite runs with the real tagger (`IRIS_PDF_DIR`, `IRIS_REQUIRE_REAL_TAGGER`).
 - **`scan`**: Trivy over the built image (minus the base image's own npm, which Iris never runs)
-  and `package-lock.json`. It fails on a high or critical
+  and both lockfiles (`package-lock.json`, `packages/iris-pdf/package-lock.json`). It fails on a high or critical
   advisory that has a fix; one with no fix is logged and does not block.
+  It also starts the packaged tagger as the image's user with no network, checks that PID 1 is
+  `tini` and that no fixtures ship. After a merge to `main`, nightly and on dispatch, it also runs
+  `scripts/measure-container.sh` into the run summary. That step never fails the check.
 
 `scan` also runs nightly on `main`, and a failure opens or updates one issue. Outside the
 workflows, GitHub's CodeQL (the ruleset blocks on high-severity alerts), Dependabot and secret
