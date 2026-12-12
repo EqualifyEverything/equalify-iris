@@ -67,6 +67,8 @@ jobs:
           tar -xzf /tmp/actionlint.tgz -C /tmp actionlint
           /tmp/actionlint -shellcheck= -pyflakes= .github/workflows/*.yml
       - run: shellcheck -s bash -S warning .github/scripts/*.sh
+      # The shell the image and the measurement run. Each file's own shebang picks the dialect.
+      - run: shellcheck -S warning scripts/*.sh docker/iris-pdf
 
   # High or critical, with a fix available. An advisory nobody can fix yet is
   # reported in the log and does not block.
@@ -112,18 +114,26 @@ jobs:
           skip-setup-trivy: true
       # The packaged tagger, as the image's own non-root user with no network: it must start
       # without the source tree, host node_modules or credentials, and the image must hold no
-      # fixtures. Then the same measurement script as a developer runs, at a limit that fits.
+      # fixtures. Each check reads the whole output (no `| head` or `| grep -q`), so a reader
+      # that exits early cannot kill the writer with SIGPIPE under pipefail.
       - name: Smoke-test the packaged tagger
         run: |
           set -euo pipefail
           img=iris-ci:${{ github.sha }}
-          docker run --rm --network none --entrypoint /opt/iris-pdf/bin/iris-pdf "$img" fields --help | head -1 | grep -q '^iris-pdf '
+          help=$(docker run --rm --network none --entrypoint /opt/iris-pdf/bin/iris-pdf "$img" fields --help)
+          [[ "${help%%$'\n'*}" == "iris-pdf "* ]]
           test "$(docker run --rm --entrypoint id "$img" -un)" = node
           docker run --rm --entrypoint sh "$img" -c 'test -z "$(find /opt/iris-pdf /app/packages -name "*.pdf" 2>/dev/null)"'
           # Default entrypoint, so PID 1 is whatever the image starts first.
-          docker run --rm "$img" cat /proc/1/comm | grep -qx tini
+          test "$(docker run --rm "$img" cat /proc/1/comm)" = tini
+      # The same measurement script a developer runs. Not on pull requests: it takes about nine
+      # minutes. After a merge to `main`, nightly and on dispatch it records the numbers in the
+      # run summary. The step timeout keeps it inside the job's cap, since continue-on-error
+      # does not cover a cancelled job.
       - name: Measure the image (memory and leftover processes)
+        if: github.event_name != 'pull_request'
         continue-on-error: true
+        timeout-minutes: 12
         run: scripts/measure-container.sh | tee "$GITHUB_STEP_SUMMARY"
         env:
           IMAGE: iris-ci:${{ github.sha }}

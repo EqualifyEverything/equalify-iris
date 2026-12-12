@@ -6,7 +6,7 @@
 // Without it these tests skip; IRIS_REQUIRE_REAL_TAGGER=1 makes that a failure, for CI.
 // The command Iris runs is a wrapper script, as in the image, because the CLI source
 // file has no executable bit. IRIS_PDF_COMMAND replaces the wrapper (the packaged one).
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import type { AddressInfo } from "node:net";
@@ -22,10 +22,12 @@ import { Paths } from "../src/store/paths.ts";
 import { tagPdf, TaggedPdfError } from "../src/util/taggedPdf.ts";
 
 const DIR = process.env.IRIS_PDF_DIR ? resolve(process.env.IRIS_PDF_DIR) : "";
-const skip = !DIR && !process.env.IRIS_REQUIRE_REAL_TAGGER && "IRIS_PDF_DIR is not set";
+if (!DIR && process.env.IRIS_REQUIRE_REAL_TAGGER) throw new Error("IRIS_REQUIRE_REAL_TAGGER is set, but IRIS_PDF_DIR is not: set it to the tagger's package directory.");
+const skip = !DIR && "IRIS_PDF_DIR is not set";
 const SENTINEL = "Zq7-form-value-4417";
 
 const work = mkdtempSync(join(tmpdir(), "iris-real-tagger-"));
+after(() => rmSync(work, { recursive: true, force: true }));
 const fx = (name: string) => join(DIR, "test", "fixtures", name);
 const pagesOf = (name: string) => JSON.parse(readFileSync(fx(`${name}.pages.json`), "utf8")) as { pages: { sourcePage: number; html: string }[] };
 
