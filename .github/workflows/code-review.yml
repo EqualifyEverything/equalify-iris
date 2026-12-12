@@ -114,7 +114,12 @@ jobs:
           # itself. See the header comment for the mechanism. The consequence the
           # steps below care about is the identity: the review posts as
           # github-actions[bot], not claude[bot].
-          if gh pr diff "$PR_NUMBER" --name-only | grep -qx '.github/workflows/code-review.yml'; then
+          # Into a file first: `gh pr diff | grep -q` under pipefail is false if grep exits on its
+          # match before gh has written the rest. On PR #673 (104 files) this check came out false
+          # with no output although the file was in the diff, and the review action skipped
+          # itself; that is the likeliest cause, not a confirmed one.
+          gh pr diff "$PR_NUMBER" --name-only > /tmp/pr-files.txt
+          if grep -qx '.github/workflows/code-review.yml' /tmp/pr-files.txt; then
             echo "changed_workflow=code-review.yml" >> "$GITHUB_OUTPUT"
             echo "This PR modifies code-review.yml — reviewing under GITHUB_TOKEN, so the review will post as github-actions[bot]."
             # Say it on the PR itself, not just in a log nobody opens. This notice used
