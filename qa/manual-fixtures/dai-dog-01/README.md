@@ -57,7 +57,7 @@ what the page shows, not the source tags. A correct output has one list where th
 | Famous and Historical Canines | Roman numeral I–IV | 4 | 5 | "Laika:" |
 
 Each section has an introduction paragraph between its heading and its list. The page also has
-five photos and about 20 links. Photo descriptions belong to DAI-DOG-02. Only note them here if
+five photos and about 20 links. Photo descriptions are not tested here; a later fixture will cover them. Only note them if
 something gets in the way of reading.
 
 ## Checks
