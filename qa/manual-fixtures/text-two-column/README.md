@@ -25,11 +25,10 @@ alone. That is different from the tagger's own test, which gives the tagger the 
 The page also prints two pieces of page furniture: a running head, "City Permit Office", at the top,
 and its page number, "1", at the foot. IRIS doesn't read the page number as text. It turns it into a
 page-break marker named "Page 1", placed first on the page (`agents/page.md`). It keeps the running
-head as furniture, so it may be read before the heading.
+head, because it is text the page prints, so it is read before the heading.
 
 1. A page break, "Page 1". Screen readers announce it as a separator, such as "Page 1, separator".
-2. The running head, "City Permit Office", may come here. It may also be missing, which is not a
-   failure.
+2. The running head: "City Permit Office".
 3. Heading, level 1: **Library Hours**
 4. The left column: "The library opens at nine every weekday morning and closes at six in the
    evening."
@@ -43,7 +42,7 @@ the right column comes before the end of the left column.
 Do each check on the HTML and on the tagged PDF, if IRIS made one.
 
 1. **Reading order.** Read the page from the top with your screen reader (NVDA or JAWS: read all;
-   VoiceOver: read from the top). You hear the page break, maybe the running head, then the
+   VoiceOver: read from the top). You hear the page break, the running head, then the
    heading, the left column and the right column, with no lines swapped between columns.
 2. **Heading.** Move by headings. There is exactly one heading, level 1, "Library Hours".
 3. **Nothing lost or repeated.** Every sentence above is read once. The "1" is not read as text,
@@ -52,5 +51,5 @@ Do each check on the HTML and on the tagged PDF, if IRIS made one.
 4. **Tagged PDF only.** The PDF opens without errors and still looks the same as `source.pdf`.
 
 **Fail** a check if the columns are mixed together, the right column comes first, the heading is
-missing or the wrong level, there is no "Page 1" break, the running head or page number is read
-inside a column, or text is missing or read twice.
+missing or the wrong level, there is no "Page 1" break, the running head is missing or read
+inside a column, the page number is read as text, or text is missing or read twice.

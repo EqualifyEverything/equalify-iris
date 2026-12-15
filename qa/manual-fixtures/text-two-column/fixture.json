@@ -34,12 +34,12 @@
     ],
     "readingOrder": [
       "[page break: Page 1]",
-      "[optional: City Permit Office]",
+      "City Permit Office",
       "Library Hours",
       "The library opens at nine every weekday morning and closes at six in the evening.",
       "Books may be renewed twice by phone or online before the due date."
     ],
-    "notes": "Each column may be one or more paragraphs. No right-column text may come before the end of the left column. The printed \"1\" becomes the \"Page 1\" break, not text. The running head may be read before the heading or left out, but neither it nor the page number may appear inside a column.",
+    "notes": "Each column may be one or more paragraphs. No right-column text may come before the end of the left column. The printed \"1\" becomes the \"Page 1\" break, not text. The running head is read once, before the heading. Neither it nor the page number may appear inside a column.",
     "pageBreaks": [
       "Page 1"
     ],
@@ -47,7 +47,7 @@
       {
         "text": "City Permit Office",
         "role": "running head",
-        "required": false
+        "required": true
       }
     ]
   }
