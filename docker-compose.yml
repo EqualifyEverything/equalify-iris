@@ -12,6 +12,9 @@ services:
       IRIS_API_TOKEN: ${IRIS_API_TOKEN:-}
       IRIS_TRUST_PROXY: ${IRIS_TRUST_PROXY:-}
       IRIS_QUALITY_TOKEN: ${IRIS_QUALITY_TOKEN:-}
+      # Tagged PDFs are off while this is blank. The image ships the tagger: set it to
+      # /opt/iris-pdf/bin/iris-pdf to turn them on.
+      IRIS_PDF_COMMAND: ${IRIS_PDF_COMMAND:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
       # For Bedrock, add the standard AWS credential variables.
     # Restart after a crash or reboot, but not after `docker compose stop`. A startup error,

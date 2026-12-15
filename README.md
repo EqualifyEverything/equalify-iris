@@ -3,7 +3,7 @@
 Iris turns the pages of a PDF into one accessible HTML document that meets WCAG 2.2 AA. A vision
 model reads each page, using prompts anyone can improve. Then a reader and a copy editor review the
 whole document and fix what they find. With the optional
-[equalify-iris-pdf](https://github.com/EqualifyEverything/equalify-iris-pdf), the HTML can also go
+PDF tagger in [`packages/iris-pdf`](packages/iris-pdf), the HTML can also go
 back into a tagged PDF.
 
 **To see how it works, open `/how-it-works` on a running Iris.** It takes one document through every
@@ -88,7 +88,7 @@ read from the environment at startup. The decisions to make:
   key does not stop a run; it swaps nothing, so check the model a step names on `/how-it-works`.
 - **Behind a reverse proxy:** set `server.trust_proxy`, or every caller shares the proxy's rate
   limit.
-- **Tagged PDFs:** set `tagged_pdf.command` to the `iris-pdf` command. Off by default.
+- **Tagged PDFs:** the image ships the tagger. Set `IRIS_PDF_COMMAND=/opt/iris-pdf/bin/iris-pdf` to turn them on; off by default. Outside Docker, set `tagged_pdf.command` to your own `iris-pdf` command (see `packages/iris-pdf`).
 - **Storage** is local files and one SQLite file. Postgres and S3 were designed for and not built
   ([design notes](docs/design-notes.md#designed-for-and-not-built)).
 

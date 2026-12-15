@@ -1,6 +1,12 @@
-node_modules
+**/node_modules
 data
 .git
 *.log
 config.yaml
 .env
+# The PDF tagger's manifest, lockfile and source are the only parts of the package an image
+# needs. Its fixtures, tests and workflows are not shipped.
+packages/**
+!packages/iris-pdf/package.json
+!packages/iris-pdf/package-lock.json
+!packages/iris-pdf/src/**

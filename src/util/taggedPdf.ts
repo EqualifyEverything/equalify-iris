@@ -1,6 +1,6 @@
 // The optional tagged-PDF output: the uploaded PDF, tagged from Iris's HTML and with any
-// form values filled in. The `iris-pdf` command from equalify-iris-pdf makes it
-// (https://github.com/EqualifyEverything/equalify-iris-pdf). Iris has no PDF library of
+// form values filled in. The `iris-pdf` command (packages/iris-pdf, shipped at
+// /opt/iris-pdf/bin/iris-pdf in the image) makes it. Iris has no PDF library of
 // its own. It runs the command the way it runs poppler, and a deployment without the
 // command works exactly as before.
 import { execFile, spawnSync } from "node:child_process";

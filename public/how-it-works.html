@@ -672,7 +672,7 @@
         if ((fl.created || []).length || (fl.unresolved || []).length) {
           out.push(det('pdff', 'Form fields: ' + (fl.created || []).length + ' added, ' + (fl.unresolved || []).length + ' not matched', '<ul>'
             + (fl.created || []).map((c) => '<li>Added <code>' + esc(c.name) + '</code> (' + esc(c.type) + ') on page ' + c.page + ', beside “' + esc(c.label) + '”</li>').join('')
-            // `name` is the field's name, or for a control with none, its label (iris-pdf #53).
+            // `name` is the field's name, or for a control with none, its label (equalify-iris-pdf#53).
             + (fl.unresolved || []).map((u) => '<li>Not matched: <code>' + esc(u.name) + '</code>' + (u.page ? ' on page ' + u.page : '') + ' (' + esc(PDF_WARN[u.code] || u.code) + ')</li>').join('') + '</ul>'));
         }
       }
