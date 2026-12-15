@@ -1,0 +1,42 @@
+{
+  "id": "dai-dog-01",
+  "title": "Headings and lists (DAISY Dog Information)",
+  "testCases": ["P2P-HDG-001", "P2P-LIST-001", "P2P-TEXT-001"],
+  "criteria": ["C06", "C12", "C19"],
+  "pages": [1, 2, 3, 4, 5],
+  "source": {
+    "url": "https://raw.githubusercontent.com/daisy/pdf-conversion-qa/971e4e1a17bf46a1465297afb273b42c286350ec/reference-materials/pdf/Dog%20Information.pdf",
+    "sha256": "d9c9c65feda411a434f6e987f9b7b346feb5a32037b735a7be2dcd7e37f51cd4",
+    "tagged": true,
+    "origin": {
+      "repo": "daisy/pdf-conversion-qa",
+      "revision": "971e4e1a17bf46a1465297afb273b42c286350ec",
+      "path": "reference-materials/pdf/Dog Information.pdf"
+    },
+    "license": "CC0-1.0",
+    "rights": "Repository is CC0. Rights to the five embedded photos are unverified, so the PDF is linked, not copied."
+  },
+  "expected": {
+    "reviewed": false,
+    "headings": [
+      { "level": 1, "text": "Dog Information: Demonstrating All List Types with Hyperlinks", "page": 1 },
+      { "level": 2, "text": "General Dog Facts (Regular List)", "page": 1 },
+      { "level": 2, "text": "Top Dog Breed Groups (Numbered List)", "page": 2 },
+      { "level": 2, "text": "Detailed Look at Canine Senses (Nested List)", "page": 3 },
+      { "level": 2, "text": "Key Dog Anatomy Facts (Lettered List)", "page": 5 },
+      { "level": 2, "text": "Famous and Historical Canines (Roman Numeral List)", "page": 5 }
+    ],
+    "lists": [
+      { "section": "General Dog Facts (Regular List)", "type": "bulleted", "items": 4, "pages": [1, 2], "firstItem": "Dogs can be trained" },
+      { "section": "Top Dog Breed Groups (Numbered List)", "type": "numbered", "labels": "1-4", "items": 4, "pages": [2, 3], "firstItem": "Sporting Group:" },
+      { "section": "Detailed Look at Canine Senses (Nested List)", "type": "bulleted", "items": 3, "nested": [3, 2, 2], "pages": [4], "firstItem": "Olfaction (Smell):" },
+      { "section": "Key Dog Anatomy Facts (Lettered List)", "type": "lettered", "labels": "a-d", "items": 4, "pages": [5], "firstItem": "A dog's nose print is unique" },
+      { "section": "Famous and Historical Canines (Roman Numeral List)", "type": "roman", "labels": "I-IV", "items": 4, "pages": [5], "firstItem": "Laika:" }
+    ],
+    "sourceTagDefects": [
+      "The bulleted list is tagged as two lists (1 + 3 items) across the page 1-2 break.",
+      "The numbered list is tagged as two lists (2 + 2 items) across the page 2-3 break."
+    ],
+    "warnings": ["retagged"]
+  }
+}

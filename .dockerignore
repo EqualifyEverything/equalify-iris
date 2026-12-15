@@ -1,6 +1,7 @@
 **/node_modules
 data
 .git
+qa
 *.log
 config.yaml
 .env

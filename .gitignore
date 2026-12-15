@@ -16,3 +16,6 @@ config.yaml
 # The rule stays so a stray local copy — which would hold real secrets — can never
 # be committed here by accident.
 /infra/
+
+# Manual QA: a fixture whose PDF is linked, not committed, is downloaded here by testers.
+qa/manual-fixtures/dai-dog-01/source.pdf
