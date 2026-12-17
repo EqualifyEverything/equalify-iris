@@ -27,6 +27,23 @@ test("the fixture dropdown lists every fixture folder", () => {
   for (const f of fixtures) assert.ok(field("fixture")?.attributes.options?.includes(f), `${f} is missing from the form`);
 });
 
+test("the check dropdown lists every numbered check in each fixture's README, in order", () => {
+  const dir = join(root, "qa/manual-fixtures");
+  const expected = readdirSync(dir)
+    .filter((n) => statSync(join(dir, n)).isDirectory())
+    .sort((a, b) => field("fixture")!.attributes.options!.indexOf(a) - field("fixture")!.attributes.options!.indexOf(b))
+    .flatMap((f) => {
+      const readme = readFileSync(join(dir, f, "README.md"), "utf8");
+      const checks = readme.split(/^## Checks$/m)[1]?.split(/^## /m)[0] ?? "";
+      const found = [...checks.matchAll(/^(\d+)\. \*\*(.+?)\.\*\*/gm)].map(([, n, name]) => `${f}, check ${n}: ${name}`);
+      assert.ok(found.length > 0, `${f}/README.md has no numbered checks under "## Checks"`);
+      return found;
+    });
+  const options = field("check")?.attributes.options ?? [];
+  assert.deepEqual(options.slice(0, -1), expected);
+  assert.match(options.at(-1)!, /new file/, "the last option covers anything not listed");
+});
+
 test("the ids a prefilled link or an automated run fills are there", () => {
   for (const id of ["fixture", "check", "result", "site", "version", "session", "expected", "observed"]) {
     assert.ok(field(id), `no field with id ${id}`);
