@@ -11,7 +11,7 @@ import { parse } from "yaml";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const form = parse(readFileSync(join(root, ".github/ISSUE_TEMPLATE/qa.yml"), "utf8")) as {
   labels: string[];
-  body: { type: string; id?: string; attributes: { options?: string[] } }[];
+  body: { type: string; id?: string; attributes: { options?: string[]; default?: number }; validations?: { required?: boolean } }[];
 };
 const field = (id: string) => form.body.find((b) => b.id === id);
 
@@ -31,6 +31,16 @@ test("the ids a prefilled link or an automated run fills are there", () => {
   for (const id of ["fixture", "check", "result", "site", "version", "session", "expected", "observed"]) {
     assert.ok(field(id), `no field with id ${id}`);
   }
+});
+
+test("sharing consent is a required choice with no default, so nobody skips it", () => {
+  const sharing = field("sharing");
+  assert.equal(sharing?.type, "dropdown");
+  assert.equal(sharing?.validations?.required, true);
+  assert.equal(sharing?.attributes.default, undefined, "a default answer could be submitted without reading it");
+  assert.ok(sharing?.attributes.options?.some((o) => o.startsWith("No")), "there must be a way to say no");
+  const order = form.body.map((b) => b.id);
+  assert.ok(order.indexOf("sharing") < order.indexOf("session"), "the consent comes before the session ID it covers");
 });
 
 test("a pass is not a result: only problems are reported", () => {

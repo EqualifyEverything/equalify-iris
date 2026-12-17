@@ -77,11 +77,24 @@ body:
     validations:
       required: false
 
+  - type: dropdown
+    id: sharing
+    attributes:
+      label: May this PDF and IRIS's output be shared publicly?
+      description: |
+        This issue is public. On a site without an API token, anyone with the session ID below can read the run's output and logs, so giving it shares the document too.
+      options:
+        - It's a public fixture
+        - Yes, I may share it, and I'm fine with it and IRIS's output being public
+        - No, keep it private (leave the session ID blank and attach nothing)
+    validations:
+      required: true
+
   - type: input
     id: session
     attributes:
       label: Session ID
-      description: Shown on the site's How it works page after a run. It lets a maintainer read the run's log and output.
+      description: Shown on the site's How it works page after a run. It lets a maintainer read the run's log and output, and get the PDF, so you don't need to attach it. Leave it blank if the PDF must stay private.
       placeholder: "ses_01MA0W3VDME15CWQY2ZARFQHTN"
     validations:
       required: false
@@ -130,7 +143,7 @@ body:
     id: new-file
     attributes:
       label: New file (only for "A new file")
-      description: A public URL or an attached PDF, where it came from, and whether it may be shared publicly.
+      description: Where the PDF came from. If you gave a session ID above, you don't need to attach it. Otherwise give a public URL or attach the PDF, if you may share it.
     validations:
       required: false
 
