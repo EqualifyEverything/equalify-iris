@@ -32,16 +32,16 @@ body:
       description: The check or checks from the fixture's README that went wrong. The fixture's README lists its test case IDs.
       multiple: true
       options:
-        - "text-two-column, check 1: Reading order"
-        - "text-two-column, check 2: Heading"
-        - "text-two-column, check 3: Nothing lost or repeated"
-        - "text-two-column, check 4: Tagged PDF only"
-        - "dai-dog-01, check 1: Heading outline"
-        - "dai-dog-01, check 2: List count and items"
-        - "dai-dog-01, check 3: Nesting"
-        - "dai-dog-01, check 4: Numbering"
-        - "dai-dog-01, check 5: Text"
-        - "Something else, or a new file (describe it below)"
+        - "text-two-column check 1: Reading order"
+        - "text-two-column check 2: Heading"
+        - "text-two-column check 3: Nothing lost or repeated"
+        - "text-two-column check 4: Tagged PDF only"
+        - "dai-dog-01 check 1: Heading outline"
+        - "dai-dog-01 check 2: List count and items"
+        - "dai-dog-01 check 3: Nesting"
+        - "dai-dog-01 check 4: Numbering"
+        - "dai-dog-01 check 5: Text"
+        - "Something else or a new file (describe it below)"
     validations:
       required: true
 

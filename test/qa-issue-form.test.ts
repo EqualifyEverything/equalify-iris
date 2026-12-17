@@ -20,11 +20,11 @@ test("a QA report is labelled qa, and the duplicate closer may never close it", 
   assert.ok(form.labels.includes("no-auto-close"), "issue-triage.yml vetoes an auto-close only on this label");
 });
 
-test("the fixture dropdown lists every fixture folder", () => {
+test("the fixture dropdown lists exactly the fixture folders, plus a new file", () => {
   const dir = join(root, "qa/manual-fixtures");
   const fixtures = readdirSync(dir).filter((n) => statSync(join(dir, n)).isDirectory());
   assert.ok(fixtures.length > 0);
-  for (const f of fixtures) assert.ok(field("fixture")?.attributes.options?.includes(f), `${f} is missing from the form`);
+  assert.deepEqual([...(field("fixture")?.attributes.options ?? [])].sort(), [...fixtures, "A new file"].sort(), "add or remove fixtures in the dropdown to match the folders");
 });
 
 test("the check dropdown lists every numbered check in each fixture's README, in order", () => {
@@ -35,13 +35,14 @@ test("the check dropdown lists every numbered check in each fixture's README, in
     .flatMap((f) => {
       const readme = readFileSync(join(dir, f, "README.md"), "utf8");
       const checks = readme.split(/^## Checks$/m)[1]?.split(/^## /m)[0] ?? "";
-      const found = [...checks.matchAll(/^(\d+)\. \*\*(.+?)\.\*\*/gm)].map(([, n, name]) => `${f}, check ${n}: ${name}`);
+      const found = [...checks.matchAll(/^(\d+)\. \*\*(.+?)\.\*\*/gm)].map(([, n, name]) => `${f} check ${n}: ${name}`);
       assert.ok(found.length > 0, `${f}/README.md has no numbered checks under "## Checks"`);
       return found;
     });
   const options = field("check")?.attributes.options ?? [];
   assert.deepEqual(options.slice(0, -1), expected);
   assert.match(options.at(-1)!, /new file/, "the last option covers anything not listed");
+  for (const o of options) assert.ok(!o.includes(","), `GitHub splits a prefilled multi-select on commas: ${o}`);
 });
 
 test("the ids a prefilled link or an automated run fills are there", () => {

@@ -228,8 +228,9 @@ below are unchanged.
 - **An issue with human discussion never closes.** A comment from anyone who is not the filer and
   not a bot means a person engaged with it.
 - **`no-auto-close` is an unconditional veto.** No dispatch input overrides it — a manual `force`
-  bypasses only the record of an earlier triage, nothing about the issue itself. The label does not
-  exist in the repo yet; an absent label matches nothing.
+  bypasses only the record of an earlier triage, nothing about the issue itself. The manual QA form
+  (`.github/ISSUE_TEMPLATE/qa.yml`) puts it on every report, because a repeated QA failure is a
+  signal, not a duplicate.
 
 The last three are checked twice — once in the preflight, so an ineligible issue costs no model call
 at all, and again after both sessions, because a PR, a reply or a label can land inside the minutes
