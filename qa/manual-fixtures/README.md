@@ -51,7 +51,7 @@ IRIS reads page images and ignores the existing tags, and the tagger replaces th
    | Pass | The output behaved as expected. |
    | Fail | The output did not behave as expected. |
    | Needs review | You are not sure whether the behavior is correct. |
-   | Blocked | You could not finish the test: the checksum didn't match, IRIS failed, or the file wouldn't open. |
+   | Blocked | You could not finish the test: the checksum didn't match, IRIS failed, the file wouldn't open, or your PDF reader ignores the tags. |
    | Not tested | You skipped the check. |
 
    A passing validator does not mean a check passes. Report what you heard and saw.

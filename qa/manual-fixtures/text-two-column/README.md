@@ -37,8 +37,8 @@ head, because it is text the page prints, so it is read before the heading.
 Each column may come out as one paragraph or as several. What matters is the order: nothing from
 the right column comes before the end of the left column.
 
-**The tagged PDF has no page break.** A PDF has no element for one; your PDF reader announces the
-page from the file itself. The tagger marks the printed "1" as page furniture, so a reader that
+**The tagged PDF has no page break.** A PDF has no element for one. On this one-page fixture the
+printed "1" matches the page's position, so your PDF reader's own page count says the same thing. The tagger marks the printed "1" as page furniture, so a reader that
 follows the tags skips it. Everything else, 2 to 5 above, is read in the same order.
 
 ## Checks
