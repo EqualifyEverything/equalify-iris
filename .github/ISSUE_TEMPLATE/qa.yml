@@ -1,0 +1,143 @@
+name: Manual QA report
+description: A manual QA fixture failed, or you are not sure it passed. For fixtures in qa/manual-fixtures, or a new PDF.
+title: "[QA] <fixture ID>: <what went wrong>"
+# `no-auto-close`: QA reports of the same failure look alike, and a repeat is the signal, so the
+# duplicate closer in issue-triage.yml must never close one. Automated runs file the same report
+# through the API with the same two labels (qa/manual-fixtures/README.md, "Reporting").
+labels: ["qa", "no-auto-close"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a problem from a manual QA run. Follow the fixture's README in [`qa/manual-fixtures`](https://github.com/EqualifyEverything/equalify-iris/tree/main/qa/manual-fixtures) for the checks and what to expect. A pass needs no report.
+
+        **This issue is public.** Attach only files that may be shared publicly.
+
+  - type: dropdown
+    id: fixture
+    attributes:
+      label: Fixture
+      description: The fixture you ran. Choose "A new file" for a PDF that is not a fixture yet, and describe it below.
+      options:
+        - text-two-column
+        - dai-dog-01
+        - A new file
+    validations:
+      required: true
+
+  - type: input
+    id: check
+    attributes:
+      label: Test case and check
+      description: The test case ID and the check from the fixture's README.
+      placeholder: "P2P-RO-001, check 1 (reading order)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      description: |
+        - **Fail:** the output did not behave as the README expects.
+        - **Needs review:** you are not sure whether the behavior is correct.
+        - **Blocked:** you could not finish the check, for example IRIS failed or your PDF reader ignores the PDF's tags.
+      options:
+        - Fail
+        - Needs review
+        - Blocked
+    validations:
+      required: true
+
+  - type: dropdown
+    id: output
+    attributes:
+      label: Output tested
+      multiple: true
+      options:
+        - HTML
+        - Tagged PDF
+    validations:
+      required: true
+
+  - type: input
+    id: site
+    attributes:
+      label: IRIS site
+      placeholder: "https://iris.equalify.uic.edu"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: IRIS version
+      description: The `version` from the site's `/v1/health`. If you run IRIS yourself, add the commit (`git rev-parse --short HEAD`).
+      placeholder: "1.4.0"
+    validations:
+      required: false
+
+  - type: input
+    id: session
+    attributes:
+      label: Session ID
+      description: Shown on the site's How it works page after a run. It lets a maintainer read the run's log and output.
+      placeholder: "ses_01MA0W3VDME15CWQY2ZARFQHTN"
+    validations:
+      required: false
+
+  - type: input
+    id: pages
+    attributes:
+      label: Pages
+      placeholder: "1, or 2-3"
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What the fixture's README says should happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed
+      description: What you heard or saw. If you can, paste your screen reader's speech output (NVDA's Speech Viewer, for example).
+    validations:
+      required: true
+
+  - type: input
+    id: assistive-tech
+    attributes:
+      label: Assistive technology and version
+      placeholder: "NVDA 2026.4, JAWS 2026, VoiceOver (macOS 26)"
+    validations:
+      required: false
+
+  - type: input
+    id: viewer
+    attributes:
+      label: Browser and PDF reader, with versions
+      placeholder: "Firefox 146; Adobe Acrobat Reader 2026.001"
+    validations:
+      required: false
+
+  - type: textarea
+    id: new-file
+    attributes:
+      label: New file (only for "A new file")
+      description: A public URL or an attached PDF, where it came from, and whether it may be shared publicly.
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Anything else
+      description: The HTML or tagged PDF IRIS made, if it may be shared, or anything that helps reproduce the problem.
+    validations:
+      required: false
