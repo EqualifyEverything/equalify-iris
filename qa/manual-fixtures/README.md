@@ -41,7 +41,9 @@ IRIS reads page images and ignores the existing tags, and the tagger replaces th
    Select **Download HTML**. If the site offers **Download Newly Tagged PDF**, download that too.
    Copy down any notes or warnings IRIS shows.
 4. **Test the output** using the fixture's instructions. Test the HTML in a browser and the tagged
-   PDF in a PDF viewer, with the assistive technology you normally use.
+   PDF in a PDF reader that follows its tags, such as Adobe Acrobat Reader, with the assistive
+   technology you normally use. A reader that ignores the tags reads the text in the order the page
+   draws it, which can sound like a fault the PDF does not have.
 5. **Record a result** for each check in the fixture's README:
 
    | Result | When to use it |
@@ -49,7 +51,7 @@ IRIS reads page images and ignores the existing tags, and the tagger replaces th
    | Pass | The output behaved as expected. |
    | Fail | The output did not behave as expected. |
    | Needs review | You are not sure whether the behavior is correct. |
-   | Blocked | You could not finish the test: the checksum didn't match, IRIS failed, or the file wouldn't open. |
+   | Blocked | You could not finish the test: the checksum didn't match, IRIS failed, the file wouldn't open, or your PDF reader ignores the tags. |
    | Not tested | You skipped the check. |
 
    A passing validator does not mean a check passes. Report what you heard and saw.
