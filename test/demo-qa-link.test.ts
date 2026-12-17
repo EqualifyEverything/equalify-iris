@@ -58,6 +58,12 @@ test("a missing version or session is left out, not sent as an empty value", () 
   assert.equal(url.searchParams.get("site"), "https://iris.example.org");
 });
 
+test("an origin that is not a web address, such as \"null\", is not filled in as the site", () => {
+  for (const origin of ["null", "file://", ""]) {
+    assert.equal(new URL(qaReportUrl(origin, "1.4.0", "ses_01ABC")).searchParams.has("site"), false, origin);
+  }
+});
+
 test("the link sits in the result, and its warning that issues are public is attached to it", () => {
   const result = demoHtml.slice(demoHtml.indexOf('<section id="result-section"'), demoHtml.indexOf("</section>", demoHtml.indexOf('<section id="result-section"')));
   assert.match(result, /<a id="qa-link"[^>]*aria-describedby="qa-hint"/);
