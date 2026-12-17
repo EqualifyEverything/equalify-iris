@@ -37,13 +37,24 @@ head, because it is text the page prints, so it is read before the heading.
 Each column may come out as one paragraph or as several. What matters is the order: nothing from
 the right column comes before the end of the left column.
 
+**The tagged PDF has no page break.** A PDF has no element for one; your PDF reader announces the
+page from the file itself. The tagger marks the printed "1" as page furniture, so a reader that
+follows the tags skips it. Everything else, 2 to 5 above, is read in the same order.
+
 ## Checks
 
 Do each check on the HTML and on the tagged PDF, if IRIS made one.
 
-1. **Reading order.** Read the page from the top with your screen reader (NVDA or JAWS: read all;
-   VoiceOver: read from the top). You hear the page break, the running head, then the
-   heading, the left column and the right column, with no lines swapped between columns.
+Read the tagged PDF in a reader that follows its tags, such as Adobe Acrobat Reader. A reader that
+ignores them reads the text in the order the page draws it: "City Permit Office", then "1", then
+the heading, then the two columns mixed line by line. That is the reader, not the PDF. Record the
+PDF checks as **Blocked** and try another reader. A browser's built-in PDF viewer read the PDF that
+way when this fixture was first run.
+
+1. **Reading order.** From the top of the page, read line by line with the arrow keys (NVDA and
+   JAWS: Down Arrow in browse mode; VoiceOver: VO+Right Arrow). You hear the page break (HTML
+   only), the running head, then the heading, the left column and the right column, with no lines
+   swapped between columns.
 2. **Heading.** Move by headings. There is exactly one heading, level 1, "Library Hours".
 3. **Nothing lost or repeated.** Every sentence above is read once. The "1" is not read as text,
    and neither the running head nor the page number turns up inside a column. Nothing else is read,
@@ -51,5 +62,5 @@ Do each check on the HTML and on the tagged PDF, if IRIS made one.
 4. **Tagged PDF only.** The PDF opens without errors and still looks the same as `source.pdf`.
 
 **Fail** a check if the columns are mixed together, the right column comes first, the heading is
-missing or the wrong level, there is no "Page 1" break, the running head is missing or read
+missing or the wrong level, the HTML has no "Page 1" break, the running head is missing or read
 inside a column, the page number is read as text, or text is missing or read twice.
