@@ -458,7 +458,8 @@
       const url = new URL('https://github.com/EqualifyEverything/equalify-iris/issues/new');
       url.searchParams.set('template', 'qa.yml');
       if (session) url.searchParams.set('session', session);
-      url.searchParams.set('site', site);
+      // Only a real address. A page opened from a file or a sandboxed frame has the origin "null".
+      if (/^https?:\/\//.test(site)) url.searchParams.set('site', site);
       if (version) url.searchParams.set('version', version);
       return url.href;
     }
