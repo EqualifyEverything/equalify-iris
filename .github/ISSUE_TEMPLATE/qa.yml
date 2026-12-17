@@ -97,7 +97,7 @@ body:
       options:
         - It's a public fixture
         - Yes, I may share it, and I'm fine with it and IRIS's output being public
-        - No, keep it private (leave the session ID blank and attach nothing)
+        - No, keep it private (delete the session ID below if it is filled in, and attach nothing)
     validations:
       required: true
 
@@ -105,7 +105,7 @@ body:
     id: session
     attributes:
       label: Session ID
-      description: Shown on the site's How it works page after a run. It lets a maintainer read the run's log and output, and get the PDF, so you don't need to attach it. Leave it blank if the PDF must stay private.
+      description: Shown on the site's How it works page after a run. It lets a maintainer read the run's log and output, and get the PDF, so you don't need to attach it. If the PDF must stay private, leave this blank, or delete it if a link filled it in.
       placeholder: "ses_01MA0W3VDME15CWQY2ZARFQHTN"
     validations:
       required: false
