@@ -106,7 +106,7 @@ body:
     attributes:
       label: Session ID
       description: Shown on the site's How it works page after a run. It lets a maintainer read the run's log and output, and get the PDF, so you don't need to attach it. If the PDF must stay private, leave this blank, or delete it if a link filled it in.
-      placeholder: "ses_01MA0W3VDME15CWQY2ZARFQHTN"
+      placeholder: "ses_01EXAMPLE00000000000000000"
     validations:
       required: false
 
