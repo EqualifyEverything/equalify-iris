@@ -69,9 +69,8 @@ name: Issue Triage
 #      is not the filer and not a bot means a person engaged with it. Auto-closing
 #      over that is how an automation gets muted.
 #   4. **`no-auto-close` is an unconditional veto.** No dispatch input overrides
-#      it; `force` bypasses only the already-triaged marker. The label does not
-#      exist in the repo yet, and an absent label matches nothing, so it costs
-#      nothing until someone creates it.
+#      it; `force` bypasses only the already-triaged marker. The manual QA
+#      form puts it on every report, since a repeated QA failure is a signal.
 #
 # Rules 2, 3 and 4 are checked twice: in the preflight, so an ineligible issue
 # costs no model call, and again in `Decide and act`, because a pull request, a

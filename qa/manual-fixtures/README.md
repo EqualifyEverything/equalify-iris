@@ -58,13 +58,12 @@ IRIS reads page images and ignores the existing tags, and the tagger replaces th
 
 ## Reporting
 
-A manual QA issue form is coming (EqualifyEverything/equalify-iris#659). Until then, open an
-[accessibility issue](https://github.com/EqualifyEverything/equalify-iris/issues/new?template=accessibility.yml)
-and include:
+Report a failure with the
+[manual QA form](https://github.com/EqualifyEverything/equalify-iris/issues/new?template=qa.yml).
+A pass needs no report. The form labels the issue `qa` and `no-auto-close`, so the duplicate closer
+never closes it: the same failure reported twice is a signal, not a duplicate. Attach the HTML and
+tagged PDF IRIS produced if you can share them.
 
-- a title starting with `[QA] <fixture ID>:`, for example `[QA] text-two-column: right column read first`
-- the fixture ID and the check that failed
-- the IRIS address, version and commit from step 1
-- the pages, your expected and observed behavior, and your viewer, assistive technology and their
-  versions
-- the HTML and tagged PDF IRIS produced, attached, if you can share them
+An automated run cannot use the form, because the API ignores issue forms. It files the same issue
+through the API instead: the same two labels, a title starting `[QA] <fixture ID>:`, and a body with
+one `### <field label>` heading per field, in the form's order, as the form itself writes it.
