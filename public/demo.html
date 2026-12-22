@@ -208,6 +208,12 @@
           <button id="feedback-btn" type="submit" class="secondary">Re-run with this feedback</button>
         </div>
       </form>
+
+      <!-- Most people cannot find a session ID, so the link carries it, with this site and
+           version, into the QA form (.github/ISSUE_TEMPLATE/qa.yml). The form still asks
+           whether the PDF may be public before it reaches the session ID. -->
+      <p><a id="qa-link" href="https://github.com/EqualifyEverything/equalify-iris/issues/new?template=qa.yml" target="_blank" rel="noopener" aria-describedby="qa-hint">Report a problem on GitHub (opens in a new tab)</a></p>
+      <p class="hint" id="qa-hint">Issues on GitHub are public. The link fills in this conversion's session ID, which lets anyone who reads the issue open your document and Iris's output. If you don't want that, delete the session ID on the form.</p>
     </section>
   </main>
 
@@ -439,10 +445,23 @@
       // maintainer (pipeline/contribute.ts); nothing is built into the session and
       // used, so there is no "taught itself" to report. The run log's
       // `suggestions_recorded` events say what was saved.
+      $('qa-link').href = qaReportUrl(location.origin, irisVersion, sessionId);
       hide('status-section'); show('result-section'); focusHeading('result-h');
       // Best-effort, and not awaited: the HTML is the result, and the PDF offer is extra.
       // A busy tagger makes showPdfPart wait, and the result must not wait with it.
       showPdfPart().catch(() => hide('pdf-part'));
+    }
+
+    // The QA form, with what a maintainer needs to find this run filled in. The keys are the
+    // form's field ids, which test/demo-qa-link.test.ts checks against the form.
+    function qaReportUrl(site, version, session) {
+      const url = new URL('https://github.com/EqualifyEverything/equalify-iris/issues/new');
+      url.searchParams.set('template', 'qa.yml');
+      if (session) url.searchParams.set('session', session);
+      // Only a real address. A page opened from a file or a sandboxed frame has the origin "null".
+      if (/^https?:\/\//.test(site)) url.searchParams.set('site', site);
+      if (version) url.searchParams.set('version', version);
+      return url.href;
     }
 
     // ----- Tagged PDF (optional) -----
@@ -831,6 +850,18 @@
       }
     }
     loadLimits();
+
+    // The version for the QA link. GET /v1/health is ungated like /v1/limits. If it does not
+    // answer, the link leaves the version for the reporter to fill in.
+    let irisVersion = '';
+    (async function loadVersion() {
+      try {
+        const res = await fetch(API + '/health');
+        if (res.ok) irisVersion = String((await res.json()).version || '');
+      } catch {
+        // offline or unreachable: the version field stays blank
+      }
+    })();
 
     // ----- Can this page use this deployment at all? -----
     // The upload form is already on screen, so this only ever takes it away. `GET /v1/me` is
