@@ -18,7 +18,7 @@
     "fixtures": "node test/fixtures/make.ts"
   },
   "dependencies": {
-    "mupdf": "^1.28.1",
+    "mupdf": "^1.28.6",
     "parse5": "^8.1.1"
   },
   "devDependencies": {
