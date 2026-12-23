@@ -6,7 +6,7 @@ import { extname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { ulid } from "ulid";
 import type { IrisConfig } from "../config.ts";
-import type { Store, SessionRecord } from "../store/db.ts";
+import type { Store, SessionClient, SessionRecord } from "../store/db.ts";
 import type { Paths } from "../store/paths.ts";
 import { RunLog } from "../store/runlog.ts";
 import { rasterizePdf, rasterizePageToFit, type PageImage, type PdfLink } from "../util/pdf.ts";
@@ -208,7 +208,8 @@ export async function keepPdfFields(
 }
 
 // Write a new session's directory and create its row, in the `queued` status. The caller
-// starts the run.
+// starts the run. `client` is who asked (see `sessionClient` in routes/sessions.ts); the
+// CLI passes none, so its sessions count as neither uploader nor API.
 export async function stageSession(
   cfg: IrisConfig,
   store: Store,
@@ -216,6 +217,7 @@ export async function stageSession(
   files: Upload[],
   pages: PageImage[],
   refits: PageRefit[],
+  client: SessionClient | null = null,
 ): Promise<SessionRecord> {
   const sessionId = `ses_${ulid()}`;
   paths.initSession(sessionId);
@@ -268,6 +270,7 @@ export async function stageSession(
     image_count: pages.length,
     iterations_max: cfg.defaults.max_review_iterations,
     source_sha256: uploadSha256(files),
+    client,
   });
   return record;
 }

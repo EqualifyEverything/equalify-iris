@@ -227,6 +227,10 @@ paths:
           which the reviewer never answered about is not clean.
         - `mean_rounds` is 0 when the first reading found nothing, but the loop also stops when a round
           changes nothing, so read it beside `clean_rate`.
+        - `by_client` splits the count by who created each session: the uploader page or the API. It
+          starts at `by_client.since`, which can be later than `since`: older sessions did not record it.
+          Those, and CLI runs, are in neither count. The uploader marks itself with a header anyone can
+          send, so read it as a usage figure.
         - The difference between two reads is per-upload (one more document, 40 more pages), so a
           deployment that treats document sizes as private should not expose this endpoint.
       responses:
@@ -236,11 +240,31 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [pages_processed, documents_processed, since, quality]
+                required: [pages_processed, documents_processed, since, by_client, quality]
                 properties:
                   pages_processed: {type: integer, description: Pages delivered, all time, counting each document's first run.}
                   documents_processed: {type: integer, description: Documents delivered, all time. A 40-page PDF is one.}
                   since: {type: [string, "null"], format: date-time, description: When the earliest counted document finished; `null` before any.}
+                  by_client:
+                    type: object
+                    description: The same count, split by whether the uploader page or the API created the session.
+                    required: [since, uploader, api]
+                    properties:
+                      since: {type: [string, "null"], format: date-time, description: "When the earliest document with a recorded client finished. The split covers nothing before it. `null` before any."}
+                      uploader:
+                        type: object
+                        description: Documents made through the uploader page.
+                        required: [documents, pages]
+                        properties:
+                          documents: {type: integer, description: Documents delivered.}
+                          pages: {type: integer, description: Pages in them.}
+                      api:
+                        type: object
+                        description: Documents made through the API by any other client.
+                        required: [documents, pages]
+                        properties:
+                          documents: {type: integer, description: Documents delivered.}
+                          pages: {type: integer, description: Pages in them.}
                   quality:
                     type: [object, "null"]
                     description: "Last 30 days. `null` until the window holds 20 documents."
@@ -597,6 +621,11 @@ paths:
         default 2). Beyond that it waits in order, as long as it takes; the run log's `run_queued` and
         `run_dequeued` show the wait.
       security: [{}, {apiKey: []}]
+      parameters:
+        - name: X-Iris-Client
+          in: header
+          schema: {type: string}
+          description: "The uploader page sends `uploader`. Any other value, or none, counts as `api` in `GET /v1/stats`. A usage figure, not a security control."
       requestBody:
         required: true
         content:

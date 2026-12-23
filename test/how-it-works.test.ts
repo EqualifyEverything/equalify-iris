@@ -578,6 +578,12 @@ test("the track record counts agree in number and keep their separators", async 
   } as never);
   assert.ok(lib.settingsHtml(st, { pages_processed: 1, documents_processed: 1, since: "2026-10-26" }).includes("1 page in 1 document since"));
   assert.ok(lib.settingsHtml(st, { pages_processed: 1234, documents_processed: 2, since: "2026-10-26" }).includes((1234).toLocaleString() + " pages in 2 documents"));
+  // The uploader/API split (#677), only when its counts are numbers.
+  const split = { since: "2026-12-15T00:00:00Z", uploader: { documents: 1, pages: 3 }, api: { documents: 4, pages: 9 } };
+  assert.ok(lib.settingsHtml(st, { pages_processed: 9, documents_processed: 6, since: "2026-10-26", by_client: split }).includes("Since 2026-12-15, 1 document came through the uploader and 4 documents through the API."));
+  assert.doesNotMatch(lib.settingsHtml(st, { pages_processed: 9, documents_processed: 6, since: "2026-10-26", by_client: { ...split, since: null } }), /through the uploader/);
+  assert.doesNotMatch(lib.settingsHtml(st, { pages_processed: 9, documents_processed: 6, since: "2026-10-26", by_client: { ...split, api: {} } }), /through the uploader/);
+  assert.doesNotMatch(lib.settingsHtml(st, { pages_processed: 9, documents_processed: 6, since: "2026-10-26" }), /through the uploader/);
   // A specialist the run called is named in step 2, with the model it ran on.
   const ev = [{ type: "model_call", agent: "chartDataAgent", step: "specialist", model: "us.chart-model" }];
   assert.ok(lib.stageSettings("pages", ev, st, null, null).includes("specialists used: chartDataAgent: chart-model"));
