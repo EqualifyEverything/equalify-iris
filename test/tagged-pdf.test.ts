@@ -327,17 +327,22 @@ test("POST /pdf tags the pages in page order, leaves out a failed page, fills th
 test("POST /pdf passes the tagger's refusals on with its code", async () => {
   const s = await serve();
   try {
-    const bad = await s.tag({ values: { "unknown.field": "x" } });
+    const unknown = await s.tag({ values: { "unknown.field": "x" } });
+    assert.equal(unknown.status, 422);
+    const missing = (await unknown.json()).error;
+    assert.deepEqual([missing.code, missing.message], ["no_acroform_field", "No form field in the PDF for: unknown.field"]);
+    const bad = await s.tag({ values: { "bad.value": "x" } });
     assert.equal(bad.status, 400);
     const { error } = await bad.json();
-    assert.deepEqual([error.code, error.message], ["bad_value", "No field is named unknown.field."]);
+    assert.deepEqual([error.code, error.message], ["bad_value", 'Field "bad.value": not one of its choices.']);
     assert.equal((await s.tag({ values: ["x"] })).status, 400);
     // A crash inside the tagger can quote a value. The client sent it, so it may see it
     // again, but the log does not keep it.
     const crash = await s.tag({ values: { crash: "Jane Doe" } });
     assert.equal((await crash.json()).error.code, "internal_error");
     const log = readFileSync(s.paths.sessionLog(s.id), "utf8");
-    assert.match(log, /"tagged_pdf_failed".*"bad_value".*No field is named unknown\.field/);
+    assert.match(log, /"tagged_pdf_failed".*"no_acroform_field".*No form field in the PDF for: unknown\.field/);
+    assert.match(log, /"tagged_pdf_failed".*"bad_value".*bad\.value/);
     assert.doesNotMatch(log, /Jane Doe/);
   } finally {
     s.close();

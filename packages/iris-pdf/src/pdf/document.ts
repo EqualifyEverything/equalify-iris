@@ -3,7 +3,8 @@ import * as mupdf from "mupdf";
 import { IrisPdfError, EXIT, type Warning } from "../report.ts";
 import { unmark, unmarkPage, withoutStrings } from "./content.ts";
 
-export const MAX_PAGES = 25; // matches Iris's MAX_PDF_PAGES
+// The limit when `tag` gets no --max-pages. Iris always passes its own (defaults.max_pages).
+export const MAX_PAGES = 25;
 
 // The page limit a caller asked for, else MAX_PAGES. NaN or Infinity would turn it off.
 export function pageLimit(maxPages?: number): number {
