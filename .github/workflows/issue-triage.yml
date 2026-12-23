@@ -1015,7 +1015,7 @@ jobs:
         run: .github/scripts/triage-decide.sh
 
   # Tags the owners in .github/owners on an issue triage left open, so they can decide whether the
-  # maintainer should work on it. Its own job so that none of triage's early exits skip it, and it
+  # Issue to PR workflow should build a fix. Its own job so that none of triage's early exits skip it, and it
   # waits for triage to succeed, so a failed triage doesn't use up the one ask.
   ask-owners:
     needs: triage
