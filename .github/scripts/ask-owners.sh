@@ -2,7 +2,7 @@
 # Usage: ask-owners.sh <issue number>
 #
 # Tags the owners in .github/owners once on an open issue that no owner has labelled `maintainer`,
-# so they can decide whether the maintainer should work on it. Posts nothing on a closed issue, on
+# so they can decide whether the Issue to PR workflow should build a fix. Posts nothing on a closed issue, on
 # one labelled `maintainer` or with one of issue-to-pr.yml's SKIP_LABELS, or on one it already asked on.
 set -euo pipefail
 
@@ -31,7 +31,7 @@ if [ -z "$owners" ]; then
   exit 0
 fi
 {
-  printf '%s: this issue is ready for an owner to review. The maintainer works on it only after an owner adds the `maintainer` label.\n\n' "$owners"
+  printf '%s: this issue is ready for an owner to review. The scheduled Issue to PR workflow builds a fix only after an owner adds the `maintainer` label.\n\n' "$owners"
   printf '%s\n' "$marker"
 } > /tmp/ask-owners.md
 gh issue comment "$n" --body-file /tmp/ask-owners.md
