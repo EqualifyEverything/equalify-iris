@@ -55,13 +55,19 @@ export interface SessionRecord {
   // When the retention rule deleted this session's folder, or null. The row stays, so the
   // public tally and the quality figures keep counting it (see expireSessions).
   files_deleted_at: string | null;
+  // Which client created this session (#677): the uploader page or the API. Null on
+  // sessions from before the column, and on CLI runs. Counted by `publicStatsByClient`.
+  client: SessionClient | null;
 }
+
+// Who created a session. See `sessionClient` in routes/sessions.ts.
+export type SessionClient = "uploader" | "api";
 
 // What a caller may change about a session. `first_completed_at` is omitted
 // alongside the immutable identity/creation fields: it is derived from the
 // status transition itself, so no handler needs to (or gets to) set it by hand.
 export type SessionPatch = Partial<
-  Omit<SessionRecord, "session_id" | "created_at" | "first_completed_at" | "source_sha256" | "files_deleted_at">
+  Omit<SessionRecord, "session_id" | "created_at" | "first_completed_at" | "source_sha256" | "files_deleted_at" | "client">
 >;
 
 // The sort key `GET /v1/sessions` pages on. Both halves are required: session
@@ -906,6 +912,9 @@ export class Store {
     // No backfill: an old session keeps its page images, not the file that was uploaded.
     this.addColumn("source_sha256", `ALTER TABLE sessions ADD COLUMN source_sha256 TEXT;`);
     this.addColumn("files_deleted_at", `ALTER TABLE sessions ADD COLUMN files_deleted_at TEXT;`);
+    // No backfill: nothing records which client made an old session, and a guess would
+    // put it in the split. Old rows stay null and count as neither.
+    this.addColumn("client", `ALTER TABLE sessions ADD COLUMN client TEXT;`);
   }
 
   /**
@@ -1066,15 +1075,16 @@ export class Store {
     image_count: number;
     iterations_max: number;
     source_sha256?: string | null;
+    client?: SessionClient | null;
   }): SessionRecord {
     const now = new Date().toISOString();
     this.db
       .prepare(
         `INSERT INTO sessions
-         (session_id, status, phase, iterations_completed, iterations_max, image_count, error, created_at, updated_at, source_sha256)
-         VALUES (?, 'queued', 'extraction', 0, ?, ?, NULL, ?, ?, ?)`,
+         (session_id, status, phase, iterations_completed, iterations_max, image_count, error, created_at, updated_at, source_sha256, client)
+         VALUES (?, 'queued', 'extraction', 0, ?, ?, NULL, ?, ?, ?, ?)`,
       )
-      .run(s.session_id, s.iterations_max, s.image_count, now, now, s.source_sha256 ?? null);
+      .run(s.session_id, s.iterations_max, s.image_count, now, now, s.source_sha256 ?? null, s.client ?? null);
     return this.getSession(s.session_id)!;
   }
 
@@ -1265,6 +1275,40 @@ export class Store {
       )
       .get() as { documents: number; pages: number; since: string | null };
     return { pages: Number(row.pages), documents: Number(row.documents), since: row.since ?? null };
+  }
+
+  /**
+   * The same tally as `publicStats`, split by the client that created each session (#677).
+   * Sessions with no client (older rows, CLI runs) are in neither count. `since` is the
+   * earliest completion among sessions that have a client, so a reader knows the split
+   * does not reach back as far as the total. Null before any such session has finished.
+   */
+  publicStatsByClient(): {
+    uploader: { documents: number; pages: number };
+    api: { documents: number; pages: number };
+    since: string | null;
+  } {
+    const rows = this.db
+      .prepare(
+        `SELECT client,
+                COUNT(*) AS documents,
+                COALESCE(SUM(image_count), 0) AS pages,
+                MIN(first_completed_at) AS since
+           FROM sessions
+          WHERE first_completed_at IS NOT NULL AND client IN ('uploader', 'api')
+          GROUP BY client`,
+      )
+      .all() as { client: SessionClient; documents: number; pages: number; since: string }[];
+    const out = {
+      uploader: { documents: 0, pages: 0 },
+      api: { documents: 0, pages: 0 },
+      since: null as string | null,
+    };
+    for (const r of rows) {
+      out[r.client] = { documents: Number(r.documents), pages: Number(r.pages) };
+      if (out.since === null || r.since < out.since) out.since = r.since;
+    }
+    return out;
   }
 
   /**

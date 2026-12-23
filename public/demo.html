@@ -313,7 +313,8 @@
       const btn = $('convert-btn');
       btn.disabled = true; btn.setAttribute('aria-busy', 'true');
       try {
-        const res = await api('/sessions', { method: 'POST', body: fd });
+        // Marks this session as made through the uploader, for the split in GET /v1/stats.
+        const res = await api('/sessions', { method: 'POST', body: fd, headers: { 'X-Iris-Client': 'uploader' } });
         if (!res.ok) throw new Error(await errMessage(res));
         const d = await res.json();
         sessionId = d.session_id;
@@ -789,6 +790,23 @@
       return out;
     }
 
+    // "Since December 2026, 9 of 12 documents came through this page." from
+    // `by_client`, or "" when its numbers are missing or do not add up. The split starts
+    // later than the total (older sessions did not record their client), so it carries
+    // its own month.
+    function clientClause(c) {
+      if (!c || typeof c !== 'object' || !c.uploader || !c.api) return '';
+      const mine = c.uploader.documents, theirs = c.api.documents;
+      const ok = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+      if (!ok(mine) || !ok(theirs) || mine + theirs < 1) return '';
+      const since = typeof c.since === 'string' ? new Date(c.since) : null;
+      if (!since || isNaN(since.getTime())) return '';
+      const total = mine + theirs;
+      return ' Since ' + since.toLocaleDateString(undefined, { year: 'numeric', month: 'long' }) + ', ' +
+        mine.toLocaleString() + ' of ' + total.toLocaleString() + ' ' + (total === 1 ? 'document' : 'documents') +
+        ' came through this page.';
+    }
+
     async function loadTally() {
       try {
         const res = await fetch(API + '/stats');
@@ -811,7 +829,7 @@
         if (since && !isNaN(since.getTime())) {
           text += ' since ' + since.toLocaleDateString(undefined, { year: 'numeric', month: 'long' });
         }
-        $('tally').innerHTML = text + qualityClause(s.quality) + '.';
+        $('tally').innerHTML = text + qualityClause(s.quality) + '.' + clientClause(s.by_client);
         show('tally');
       } catch {
         // offline, blocked, or the endpoint is unreachable — leave the line hidden

@@ -158,7 +158,7 @@
 
       <section class="box step" id="step-upload" aria-labelledby="step-upload-h">
         <h2 id="step-upload-h">1. Upload</h2>
-        <p class="what" id="what-upload"><span class="who code">Code<span class="visually-hidden">:</span></span> Each page becomes an image, and a form's fields are read. The document joins a queue and starts when a slot is free.</p>
+        <p class="what" id="what-upload"><span class="who code">Code<span class="visually-hidden">:</span></span> Each page becomes an image, and a form's fields are read. The document joins a queue and starts when a slot is free. Iris notes whether it came from the uploader page or the API, for the counts in <code>/v1/stats</code>.</p>
         <div id="set-upload"></div>
         <div id="stage-upload"></div>
         <div id="calls-upload"></div>
@@ -794,10 +794,11 @@
         'Form values typed for a tagged PDF are never stored or logged.',
       ]));
       if (stats && stats.pages_processed) {
-        const q = stats.quality;
+        const q = stats.quality, c = stats.by_client;
         const count = (n, one) => n.toLocaleString() + ' ' + (n === 1 ? one : one + 's');
         out.push('<h3>Track record</h3><p>' + count(stats.pages_processed, 'page') + ' in ' + count(stats.documents_processed, 'document') + ' since ' + esc(String(stats.since).slice(0, 10)) + '.'
-          + (q && q.documents ? ' In the last ' + q.window_days + ' days, ' + Math.round(q.clean_rate * 100) + '% of ' + q.documents.toLocaleString() + ' documents finished with nothing left open.' : '') + '</p>');
+          + (q && q.documents ? ' In the last ' + q.window_days + ' days, ' + Math.round(q.clean_rate * 100) + '% of ' + q.documents.toLocaleString() + ' documents finished with nothing left open.' : '')
+          + (c && c.since && c.uploader && c.api && Number.isInteger(c.uploader.documents) && Number.isInteger(c.api.documents) ? ' Since ' + esc(String(c.since).slice(0, 10)) + ', ' + count(c.uploader.documents, 'document') + ' came through the uploader and ' + count(c.api.documents, 'document') + ' through the API.' : '') + '</p>');
       }
       const caps = [['vision', 'Reading images'], ['text', 'Text only'], ['structured_output', 'Structured answers']];
       const cell = (m) => m ? esc(modelName(m.model)) + ' <span class="hint">(' + esc(m.provider) + ')</span>' : '—';

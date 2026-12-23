@@ -3,7 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { readFileSync, existsSync, rmSync, statSync } from "node:fs";
 import { auditOn, maxPages, type IrisConfig } from "../config.ts";
-import type { Store, SessionRecord } from "../store/db.ts";
+import type { Store, SessionClient, SessionRecord } from "../store/db.ts";
 import { encodeCursor, pageSessions, parseCursor } from "../store/db.ts";
 import { Paths } from "../store/paths.ts";
 import { runPipeline } from "../pipeline/orchestrator.ts";
@@ -83,6 +83,13 @@ function uploadImages(maxFiles: number) {
 // One row of `GET /v1/sessions` (see its handler below). Deliberately no lint result and no
 // document: a list is for finding a session, and everything about its output is on the session
 // itself.
+// Which client created a session, from the `X-Iris-Client` header (#677). The uploader
+// page sends exactly `uploader`; anything else, or no header, is `api`. Anyone can send
+// the header, so this is a usage figure for `GET /v1/stats`, not a security control.
+export function sessionClient(header: string | undefined): SessionClient {
+  return header === "uploader" ? "uploader" : "api";
+}
+
 function sessionSummary(s: SessionRecord) {
   return {
     session_id: s.session_id,
@@ -273,7 +280,8 @@ export function sessionsRouter(cfg: IrisConfig, store: Store): Router {
       }
       return;
     }
-    const record = await stageSession(cfg, store, paths, files, rendered.pages, rendered.refits);
+    const client = sessionClient(req.get("x-iris-client"));
+    const record = await stageSession(cfg, store, paths, files, rendered.pages, rendered.refits, client);
     const sessionId = record.session_id;
 
     // Queue the pipeline; clients poll GET /v1/sessions/{id}. The session stays

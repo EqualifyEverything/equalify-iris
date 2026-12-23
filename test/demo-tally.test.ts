@@ -164,3 +164,36 @@ test("no interpolated value can carry markup", () => {
   assert.ok(!out.includes("<script"), out);
   assert.deepEqual(out.match(/<[^>]+>/g), ["<strong>", "</strong>"]);
 });
+
+// ----- The uploader/API split (#677) -----
+
+const clientClause = new Function(`${extract("clientClause")}; return clientClause;`)() as (c: unknown) => string;
+
+const SPLIT = { since: "2026-12-15T12:00:00.000Z", uploader: { documents: 9, pages: 40 }, api: { documents: 3, pages: 12 } };
+
+test("the split is its own sentence, with the month it starts", () => {
+  const out = clientClause(SPLIT);
+  const month = new Date(SPLIT.since).toLocaleDateString(undefined, { year: "numeric", month: "long" });
+  assert.equal(out, ` Since ${month}, 9 of 12 documents came through this page.`);
+  assert.equal(clientClause({ ...SPLIT, uploader: { documents: 0, pages: 0 }, api: { documents: 1, pages: 1 } }),
+    ` Since ${month}, 0 of 1 document came through this page.`);
+  // And the page appends it after the main sentence's full stop.
+  assert.match(demoHtml, /qualityClause\(s\.quality\) \+ '\.' \+ clientClause\(s\.by_client\)/);
+});
+
+test("the split says nothing unless its numbers are valid", () => {
+  // An older deployment has no by_client; a fresh one has zeros and a null since.
+  for (const c of [undefined, null, "x", 42, [], {}]) {
+    assert.equal(clientClause(c), "", JSON.stringify(c) ?? "undefined");
+  }
+  assert.equal(clientClause({ ...SPLIT, uploader: { documents: 0, pages: 0 }, api: { documents: 0, pages: 0 } }), "");
+  for (const since of [null, undefined, "", "not a date", 42]) {
+    assert.equal(clientClause({ ...SPLIT, since }), "", `since=${String(since)}`);
+  }
+  for (const documents of [NaN, -1, 1.5, "9", null, Infinity, "<script>"]) {
+    assert.equal(clientClause({ ...SPLIT, uploader: { documents, pages: 1 } }), "", `uploader=${String(documents)}`);
+    assert.equal(clientClause({ ...SPLIT, api: { documents, pages: 1 } }), "", `api=${String(documents)}`);
+  }
+  assert.equal(clientClause({ ...SPLIT, uploader: null }), "");
+  assert.equal(clientClause({ ...SPLIT, api: undefined }), "");
+});

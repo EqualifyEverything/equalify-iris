@@ -19,11 +19,17 @@ export const DEFAULT_TTL_MS = 60_000;
  *
  * ```json
  * { "pages_processed": 1284, "documents_processed": 212, "since": "2026-05-22T18:00:00.000Z",
+ *   "by_client": { "since": "2026-12-23T15:00:00.000Z", "uploader": { "documents": 9, "pages": 40 },
+ *                  "api": { "documents": 3, "pages": 12 } },
  *   "quality": { "window_days": 30, "documents": 212, "clean_rate": 0.93, "mean_rounds": 1.8 } }
  * ```
  *
  * `since` is when the earliest counted document finished (null before anything
  * has), so a client can say "since May 2026" without inventing a launch date.
+ *
+ * `by_client` splits the same count by who created each session: the uploader page
+ * or the API (#677). It starts later than the total, at `by_client.since`, because
+ * older sessions did not record their client. See `Store.publicStatsByClient`.
  *
  * `quality` is how *well* it has been going rather than how much of it there was —
  * two numbers from the same signals `GET /v1/quality` aggregates, which
@@ -55,12 +61,18 @@ export function statsRouter(store: Store, opts: { ttlMs?: number } = {}): Router
       // `PublicQuality` should have to be added here too, in front of whoever reviews
       // this route, rather than appearing on a public endpoint by inheritance.
       const q = store.publicQuality();
+      const c = store.publicStatsByClient();
       cached = {
         at: now,
         body: {
           pages_processed: s.pages,
           documents_processed: s.documents,
           since: s.since,
+          by_client: {
+            since: c.since,
+            uploader: { documents: c.uploader.documents, pages: c.uploader.pages },
+            api: { documents: c.api.documents, pages: c.api.pages },
+          },
           quality: q
             ? {
                 window_days: q.window_days,

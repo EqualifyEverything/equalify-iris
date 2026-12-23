@@ -464,6 +464,10 @@ echo "$stats" | jq -e 'has("session_id") or has("sessions") or has("github_login
 echo "$stats" | jq -e 'has("quality") and .quality==null' >/dev/null \
   && pass "quality stays silent below the document floor" \
   || fail "stats quality" "expected quality:null on a one-document deployment, got $stats"
+# The client split (#677): this run's upload is a curl with no X-Iris-Client header, so it counts as the API.
+echo "$stats" | jq -e '.by_client.api.documents==1 and .by_client.uploader.documents==0 and (.by_client.since|type=="string")' >/dev/null \
+  && pass "a headerless upload counts as the API" \
+  || fail "stats by_client" "expected 1 api / 0 uploader document, got $stats"
 
 echo "==> 8. GET /v1/sessions/{id}/logs (ndjson)"
 logs=$(curl -s "${AUTH[@]}" "$BASE/sessions/$SID/logs")

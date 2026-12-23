@@ -25,7 +25,7 @@ function fakeStore(
   initial: { pages: number; documents: number; since: string | null },
   quality: PublicQuality | null = null,
 ) {
-  const state = { calls: 0, value: initial, quality };
+  const state = { calls: 0, value: initial, quality, byClient: BY_CLIENT as Record<string, unknown> };
   const store = {
     publicStats() {
       state.calls++;
@@ -33,6 +33,9 @@ function fakeStore(
     },
     publicQuality() {
       return state.quality;
+    },
+    publicStatsByClient() {
+      return state.byClient;
     },
   } as unknown as Store;
   return { store, state };
@@ -51,6 +54,16 @@ async function serve(router: express.Router): Promise<{
 }
 
 const STATS = { pages: 40, documents: 3, since: "2026-01-01T00:00:00.000Z" };
+const BY_CLIENT = {
+  uploader: { documents: 2, pages: 30 },
+  api: { documents: 1, pages: 10 },
+  since: "2026-02-01T00:00:00.000Z",
+};
+const BY_CLIENT_BODY = {
+  since: "2026-02-01T00:00:00.000Z",
+  uploader: { documents: 2, pages: 30 },
+  api: { documents: 1, pages: 10 },
+};
 const QUALITY: PublicQuality = { window_days: 30, documents: 212, clean_rate: 0.93, mean_rounds: 1.8 };
 
 test("the tally is served from cache within the TTL, and recomputed after it", async () => {
@@ -66,6 +79,7 @@ test("the tally is served from cache within the TTL, and recomputed after it", a
       pages_processed: 40,
       documents_processed: 3,
       since: "2026-01-01T00:00:00.000Z",
+      by_client: BY_CLIENT_BODY,
       quality: { window_days: 30, documents: 212, clean_rate: 0.93, mean_rounds: 1.8 },
     });
     assert.equal(state.calls, 1, "the first request must actually query the store");
@@ -120,6 +134,7 @@ test("an empty deployment answers 200 with zeros rather than an error", async ()
       pages_processed: 0,
       documents_processed: 0,
       since: null,
+      by_client: BY_CLIENT_BODY,
       // Explicitly null rather than absent: the page has to be able to tell "too few
       // documents to say" from "an old deployment serving a body without the field",
       // and null is the answer the store gives below its floor.
@@ -171,6 +186,24 @@ test("no request-derived value reaches the response", async () => {
     });
     assert.deepEqual(await withJunk.json(), plain, "a query string or header changed the response");
     assert.equal(state.calls, 1, "the query string bypassed the shared cache entry");
+  } finally {
+    srv.close();
+  }
+});
+
+test("the client split is named field by field and cached with the rest", async () => {
+  // #677. Named, like quality: a field the store adds must not reach a public endpoint.
+  const { store, state } = fakeStore(STATS);
+  state.byClient = { ...BY_CLIENT, uploader: { documents: 2, pages: 30, session_id: "ses_secret" }, extra: 1 };
+  const srv = await serve(statsRouter(store, { ttlMs: 200 }));
+  try {
+    const body = await (await srv.get()).json();
+    assert.deepEqual(body.by_client, BY_CLIENT_BODY);
+    assert.ok(!JSON.stringify(body).includes("ses_secret"), "a store field reached the response");
+    state.byClient = { ...BY_CLIENT, api: { documents: 5, pages: 50 } };
+    assert.equal((await (await srv.get()).json()).by_client.api.documents, 1, "served from cache");
+    await new Promise((r) => setTimeout(r, 250));
+    assert.equal((await (await srv.get()).json()).by_client.api.documents, 5, "recomputed after the TTL");
   } finally {
     srv.close();
   }

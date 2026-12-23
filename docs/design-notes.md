@@ -3147,6 +3147,9 @@ read as they do.
   finish time. A session that was mid-re-run when the upgraded build booted was
   then marked `failed` by the startup sweep, so it is never counted. Counting in-flight sessions
   instead would credit first runs that produced nothing.
+- **The uploader/API split is a usage figure (#677).** The uploader page sends
+  `X-Iris-Client: uploader`; anything else is `api`. Anyone can send the header. Older sessions
+  have no client and are not guessed, so `by_client.since` says where the split starts.
 - **Volume is all-time, quality is the last 30 days.** An all-time rate converges and stops
   responding to a fix; an all-time page count is the achievement.
 - **The window is fixed.** The endpoint takes no parameters, which keeps its one cache entry right
