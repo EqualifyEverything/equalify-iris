@@ -80,9 +80,6 @@ function uploadImages(maxFiles: number) {
   };
 }
 
-// One row of `GET /v1/sessions` (see its handler below). Deliberately no lint result and no
-// document: a list is for finding a session, and everything about its output is on the session
-// itself.
 // Which client created a session, from the `X-Iris-Client` header (#677). The uploader
 // page sends exactly `uploader`; anything else, or no header, is `api`. Anyone can send
 // the header, so this is a usage figure for `GET /v1/stats`, not a security control.
@@ -90,6 +87,9 @@ export function sessionClient(header: string | undefined): SessionClient {
   return header === "uploader" ? "uploader" : "api";
 }
 
+// One row of `GET /v1/sessions` (see its handler below). Deliberately no lint result and no
+// document: a list is for finding a session, and everything about its output is on the session
+// itself.
 function sessionSummary(s: SessionRecord) {
   return {
     session_id: s.session_id,

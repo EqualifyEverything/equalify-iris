@@ -174,9 +174,9 @@ const SPLIT = { since: "2026-12-15T12:00:00.000Z", uploader: { documents: 9, pag
 test("the split is its own sentence, with the month it starts", () => {
   const out = clientClause(SPLIT);
   const month = new Date(SPLIT.since).toLocaleDateString(undefined, { year: "numeric", month: "long" });
-  assert.equal(out, ` Since ${month}, 9 of 12 documents came through this page.`);
-  assert.equal(clientClause({ ...SPLIT, uploader: { documents: 0, pages: 0 }, api: { documents: 1, pages: 1 } }),
-    ` Since ${month}, 0 of 1 document came through this page.`);
+  assert.equal(out, ` Since ${month}, 9 documents came through this page and 3 through the API.`);
+  assert.equal(clientClause({ ...SPLIT, uploader: { documents: 1, pages: 1 }, api: { documents: 0, pages: 0 } }),
+    ` Since ${month}, 1 document came through this page and 0 through the API.`);
   // And the page appends it after the main sentence's full stop.
   assert.match(demoHtml, /qualityClause\(s\.quality\) \+ '\.' \+ clientClause\(s\.by_client\)/);
 });

@@ -28,8 +28,8 @@ export const DEFAULT_TTL_MS = 60_000;
  * has), so a client can say "since May 2026" without inventing a launch date.
  *
  * `by_client` splits the same count by who created each session: the uploader page
- * or the API (#677). It starts later than the total, at `by_client.since`, because
- * older sessions did not record their client. See `Store.publicStatsByClient`.
+ * or the API (#677). It starts at `by_client.since`, which can be later than the
+ * total's, because older sessions did not record their client. See `Store.publicStatsByClient`.
  *
  * `quality` is how *well* it has been going rather than how much of it there was —
  * two numbers from the same signals `GET /v1/quality` aggregates, which

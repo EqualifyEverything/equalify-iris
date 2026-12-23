@@ -228,7 +228,7 @@ paths:
         - `mean_rounds` is 0 when the first reading found nothing, but the loop also stops when a round
           changes nothing, so read it beside `clean_rate`.
         - `by_client` splits the count by who created each session: the uploader page or the API. It
-          starts at `by_client.since`, later than `since`, because older sessions did not record it.
+          starts at `by_client.since`, which can be later than `since`: older sessions did not record it.
           Those, and CLI runs, are in neither count. The uploader marks itself with a header anyone can
           send, so read it as a usage figure.
         - The difference between two reads is per-upload (one more document, 40 more pages), so a

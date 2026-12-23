@@ -790,10 +790,10 @@
       return out;
     }
 
-    // "Since December 2026, 9 of 12 documents came through this page." from
-    // `by_client`, or "" when its numbers are missing or do not add up. The split starts
-    // later than the total (older sessions did not record their client), so it carries
-    // its own month.
+    // "Since December 2026, 9 documents came through this page and 3 through the API." from
+    // `by_client`, or "" when its numbers are missing or invalid. No "N of M": CLI runs are in
+    // neither count, so a total would overstate the page's share. The split can start later
+    // than the tally (older sessions did not record their client), so it carries its own month.
     function clientClause(c) {
       if (!c || typeof c !== 'object' || !c.uploader || !c.api) return '';
       const mine = c.uploader.documents, theirs = c.api.documents;
@@ -801,10 +801,9 @@
       if (!ok(mine) || !ok(theirs) || mine + theirs < 1) return '';
       const since = typeof c.since === 'string' ? new Date(c.since) : null;
       if (!since || isNaN(since.getTime())) return '';
-      const total = mine + theirs;
+      const docs = (n) => n.toLocaleString() + ' ' + (n === 1 ? 'document' : 'documents');
       return ' Since ' + since.toLocaleDateString(undefined, { year: 'numeric', month: 'long' }) + ', ' +
-        mine.toLocaleString() + ' of ' + total.toLocaleString() + ' ' + (total === 1 ? 'document' : 'documents') +
-        ' came through this page.';
+        docs(mine) + ' came through this page and ' + theirs.toLocaleString() + ' through the API.';
     }
 
     async function loadTally() {
